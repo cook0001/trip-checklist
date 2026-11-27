@@ -586,14 +586,32 @@ public class TripChecklistPanel extends PluginPanel
 		card.add(countsLbl);
 		card.add(Box.createVerticalStrut(7));
 
-		JPanel actions = new JPanel(new GridLayout(1, checklist.isBuiltIn() ? 3 : 4, 4, 0));
+		if (ready)
+		{
+			JButton doneBtn = flatButton("Ready - Stop Tracking", READY_GREEN);
+			doneBtn.setForeground(Color.BLACK);
+			doneBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
+			doneBtn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
+			doneBtn.setToolTipText("Finish this checklist, clear HUD and bank highlights, and reset manual reminders for next time");
+			doneBtn.addActionListener(e -> plugin.completeActiveChecklist());
+			card.add(doneBtn);
+			card.add(Box.createVerticalStrut(5));
+		}
+
+		int secondaryCols = ready
+			? (checklist.isBuiltIn() ? 2 : 3)
+			: (checklist.isBuiltIn() ? 3 : 4);
+		JPanel actions = new JPanel(new GridLayout(1, secondaryCols, 4, 0));
 		actions.setOpaque(false);
 		actions.setAlignmentX(Component.LEFT_ALIGNMENT);
 		actions.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
 
-		JButton deselectBtn = flatButton("Deselect", SURFACE_ELEVATED);
-		deselectBtn.addActionListener(e -> plugin.clearActiveChecklist());
-		actions.add(deselectBtn);
+		if (!ready)
+		{
+			JButton deselectBtn = flatButton("Deselect", SURFACE_ELEVATED);
+			deselectBtn.addActionListener(e -> plugin.clearActiveChecklist());
+			actions.add(deselectBtn);
+		}
 
 		if (checklist.isBuiltIn())
 		{
@@ -1083,6 +1101,11 @@ public class TripChecklistPanel extends PluginPanel
 	{
 		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
 		showToast("Copied: " + text);
+	}
+
+	public void showToastMessage(String message)
+	{
+		showToast(message);
 	}
 
 	private void showToast(String message)

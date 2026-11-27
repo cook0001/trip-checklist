@@ -591,4 +591,31 @@ public class ChecklistEvaluatorTest
 		assertTrue(TripChecklistPlugin.decodeBankCounts("").isEmpty());
 		assertTrue(TripChecklistPlugin.decodeBankCounts(null).isEmpty());
 	}
+
+	@Test
+	public void autoCompleteBehaviorMatchesBankCloseAndImmediateTransitions()
+	{
+		// Default mode: closes ONLY on bank open -> closed while READY
+		assertTrue(TripChecklistPlugin.shouldAutoComplete(
+			TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_ON_BANK_CLOSE, true, false, true, true));
+		assertFalse("Stay open while bank is still open so player can grab optional items",
+			TripChecklistPlugin.shouldAutoComplete(
+				TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_ON_BANK_CLOSE, true, true, false, true));
+		assertFalse("Stay open when becoming READY outside bank",
+			TripChecklistPlugin.shouldAutoComplete(
+				TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_ON_BANK_CLOSE, false, false, false, true));
+		assertFalse("Never close when not READY",
+			TripChecklistPlugin.shouldAutoComplete(
+				TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_ON_BANK_CLOSE, true, false, false, false));
+
+		// Manual mode: never auto-closes
+		assertFalse(TripChecklistPlugin.shouldAutoComplete(
+			TripChecklistConfig.OnReadyBehavior.MANUAL_ONLY, true, false, false, true));
+
+		// Immediate mode: closes on not-ready -> ready transition, not when opening an already-ready checklist
+		assertTrue(TripChecklistPlugin.shouldAutoComplete(
+			TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_IMMEDIATELY, true, true, false, true));
+		assertFalse(TripChecklistPlugin.shouldAutoComplete(
+			TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_IMMEDIATELY, false, false, true, true));
+	}
 }

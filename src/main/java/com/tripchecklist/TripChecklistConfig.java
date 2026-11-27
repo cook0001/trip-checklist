@@ -13,6 +13,26 @@ public interface TripChecklistConfig extends Config
 	String GROUP = "tripchecklist";
 	String KEY_SHOW_OPTIONAL_IN_PANEL = "showOptionalItemsInPanel";
 
+	enum OnReadyBehavior
+	{
+		AUTO_CLOSE_ON_BANK_CLOSE("On bank close"),
+		MANUAL_ONLY("Manual button only"),
+		AUTO_CLOSE_IMMEDIATELY("Immediately when ready");
+
+		private final String label;
+
+		OnReadyBehavior(String label)
+		{
+			this.label = label;
+		}
+
+		@Override
+		public String toString()
+		{
+			return label;
+		}
+	}
+
 	@ConfigSection(
 		name = "Bank Highlighting",
 		description = "Highlight missing checklist items inside the open bank interface",
@@ -177,5 +197,17 @@ public interface TripChecklistConfig extends Config
 	default boolean showOptionalItemsInPanel()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "onReadyBehavior",
+		name = "Stop tracking when ready",
+		description = "Choose whether tracking stops automatically when you close the bank while ready, immediately on becoming ready, or only via the sidebar button",
+		section = behaviorSection,
+		position = 2
+	)
+	default OnReadyBehavior onReadyBehavior()
+	{
+		return OnReadyBehavior.AUTO_CLOSE_ON_BANK_CLOSE;
 	}
 }

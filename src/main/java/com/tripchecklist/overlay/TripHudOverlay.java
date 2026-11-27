@@ -81,6 +81,13 @@ public class TripHudOverlay extends OverlayPanel
 		String itemsRight = eval.getRequiredSatisfied() + " / " + eval.getRequiredTotal();
 		maxWidth = addRow(fm, maxWidth, "Required", itemsRight, MUTED_TEXT, eval.getRequiredSatisfied() == eval.getRequiredTotal() ? READY_GREEN : WARN_GOLD);
 
+		if (eval.isReady()
+			&& snapshot.isBankOpen()
+			&& config.onReadyBehavior() == TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_ON_BANK_CLOSE)
+		{
+			maxWidth = addRow(fm, maxWidth, "Close bank to finish", "", MUTED_TEXT, MUTED_TEXT);
+		}
+
 		for (ConditionCheck cond : eval.getConditions())
 		{
 			if (!cond.isSatisfied())

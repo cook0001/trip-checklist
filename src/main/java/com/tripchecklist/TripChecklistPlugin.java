@@ -131,6 +131,10 @@ public class TripChecklistPlugin extends Plugin
 	private long loadedBankAccountHash = -1L;
 	private Map<Integer, Integer> cachedBankCounts = Collections.emptyMap();
 	private String lastPersistedBankEncoded = "";
+	private volatile boolean wasBankOpen;
+	private volatile boolean wasReadyForActive;
+	@Nullable
+	private volatile String lastEvaluatedChecklistId;
 
 	@Nullable
 	private volatile String activeChecklistId;
@@ -194,6 +198,9 @@ public class TripChecklistPlugin extends Plugin
 		cachedBankCounts = Collections.emptyMap();
 		loadedBankAccountHash = -1L;
 		lastPersistedBankEncoded = "";
+		wasBankOpen = false;
+		wasReadyForActive = false;
+		lastEvaluatedChecklistId = null;
 	}
 
 	@Subscribe
@@ -210,11 +217,15 @@ public class TripChecklistPlugin extends Plugin
 			cachedBankCounts = Collections.emptyMap();
 			loadedBankAccountHash = -1L;
 			lastPersistedBankEncoded = "";
+			wasBankOpen = false;
+			wasReadyForActive = false;
 			recomputeActiveEvaluation();
 		}
 		else if (state == GameState.HOPPING)
 		{
 			latestSnapshot = PlayerLoadoutSnapshot.LOGGED_OUT;
+			wasBankOpen = false;
+			wasReadyForActive = false;
 			recomputeActiveEvaluation();
 		}
 	}
@@ -418,6 +429,53 @@ public class TripChecklistPlugin extends Plugin
 		selectChecklist(null);
 	}
 
+	public void completeActiveChecklist()
+	{
+		TripChecklist active = findChecklistById(activeChecklistId);
+		if (active == null)
+		{
+			return;
+		}
+		String completedName = active.getName();
+		synchronized (this)
+		{
+			checkedRemindersByChecklist.remove(active.getId());
+		}
+		activeChecklistId = null;
+		activeEvaluation = null;
+		wasReadyForActive = false;
+		lastEvaluatedChecklistId = null;
+		configManager.unsetConfiguration(TripChecklistConfig.GROUP, KEY_ACTIVE_CHECKLIST_ID);
+
+		TripChecklistPanel currentPanel = panel;
+		if (currentPanel != null)
+		{
+			SwingUtilities.invokeLater(() ->
+			{
+				currentPanel.refresh();
+				currentPanel.showToastMessage("Ready - stopped tracking " + completedName);
+			});
+		}
+	}
+
+	public static boolean shouldAutoComplete(
+		TripChecklistConfig.OnReadyBehavior behavior,
+		boolean wasBankOpen,
+		boolean isBankOpen,
+		boolean wasReady,
+		boolean isReady)
+	{
+		if (!isReady || behavior == null || behavior == TripChecklistConfig.OnReadyBehavior.MANUAL_ONLY)
+		{
+			return false;
+		}
+		if (behavior == TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_ON_BANK_CLOSE)
+		{
+			return wasBankOpen && !isBankOpen;
+		}
+		return behavior == TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_IMMEDIATELY && !wasReady;
+	}
+
 	public synchronized void saveCustomChecklist(TripChecklist checklist)
 	{
 		if (checklist == null || checklist.isBuiltIn())
@@ -537,6 +595,8 @@ public class TripChecklistPlugin extends Plugin
 		if (client.getGameState() != GameState.LOGGED_IN)
 		{
 			latestSnapshot = PlayerLoadoutSnapshot.LOGGED_OUT;
+			wasBankOpen = false;
+			wasReadyForActive = false;
 			recomputeActiveEvaluation();
 			return;
 		}
@@ -551,8 +611,10 @@ public class TripChecklistPlugin extends Plugin
 			lastPersistedBankEncoded = encoded != null ? encoded : "";
 		}
 
+		boolean prevBankOpen = wasBankOpen;
 		PlayerLoadoutSnapshot snapshot = PlayerLoadoutSnapshot.fromClient(client, itemManager, cachedBankCounts);
 		latestSnapshot = snapshot;
+		wasBankOpen = snapshot.isBankOpen();
 
 		ItemContainer liveBankContainer = client.getItemContainer(InventoryID.BANK);
 		if (liveBankContainer != null && liveBankContainer.getItems() != null && liveBankContainer.getItems().length > 0
@@ -568,15 +630,23 @@ public class TripChecklistPlugin extends Plugin
 			}
 		}
 
-		recomputeActiveEvaluation();
+		recomputeActiveEvaluation(prevBankOpen, snapshot.isBankOpen());
 	}
 
 	private void recomputeActiveEvaluation()
+	{
+		boolean bankOpenNow = latestSnapshot != null && latestSnapshot.isBankOpen();
+		recomputeActiveEvaluation(bankOpenNow, bankOpenNow);
+	}
+
+	private void recomputeActiveEvaluation(boolean prevBankOpen, boolean isBankOpenNow)
 	{
 		TripChecklist active = findChecklistById(activeChecklistId);
 		if (active == null)
 		{
 			activeEvaluation = null;
+			wasReadyForActive = false;
+			lastEvaluatedChecklistId = null;
 			notifyPanel();
 			return;
 		}
@@ -593,6 +663,18 @@ public class TripChecklistPlugin extends Plugin
 			config.highlightBestOwnedOnly(),
 			checked
 		);
+
+		boolean sameChecklist = active.getId().equals(lastEvaluatedChecklistId);
+		boolean prevReady = sameChecklist ? wasReadyForActive : evaluated.isReady();
+		lastEvaluatedChecklistId = active.getId();
+		wasReadyForActive = evaluated.isReady();
+
+		if (shouldAutoComplete(config.onReadyBehavior(), prevBankOpen, isBankOpenNow, prevReady, evaluated.isReady()))
+		{
+			completeActiveChecklist();
+			return;
+		}
+
 		activeEvaluation = evaluated;
 
 		List<Integer> uncachedIds = new ArrayList<>();
