@@ -1,0 +1,242 @@
+package com.tripchecklist.data;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import lombok.Builder;
+import lombok.Value;
+import net.runelite.api.Client;
+import net.runelite.api.EnumComposition;
+import net.runelite.api.EnumID;
+import net.runelite.api.GameState;
+import net.runelite.api.Item;
+import net.runelite.api.ItemContainer;
+import net.runelite.api.Skill;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
+import net.runelite.client.game.ItemManager;
+
+@Value
+@Builder
+public class PlayerLoadoutSnapshot
+{
+	public enum IronmanType
+	{
+		NORMAL(""),
+		IRONMAN("IM"),
+		ULTIMATE_IRONMAN("UIM"),
+		HARDCORE_IRONMAN("HCIM"),
+		GROUP_IRONMAN("GIM"),
+		HARDCORE_GROUP_IRONMAN("HCGIM");
+
+		private final String shortLabel;
+
+		IronmanType(String shortLabel)
+		{
+			this.shortLabel = shortLabel;
+		}
+
+		public String getShortLabel()
+		{
+			return shortLabel;
+		}
+	}
+
+	private static final int[] RUNE_POUCH_TYPE_VARBITS = {
+		VarbitID.RUNE_POUCH_TYPE_1,
+		VarbitID.RUNE_POUCH_TYPE_2,
+		VarbitID.RUNE_POUCH_TYPE_3,
+		VarbitID.RUNE_POUCH_TYPE_4,
+		VarbitID.RUNE_POUCH_TYPE_5,
+		VarbitID.RUNE_POUCH_TYPE_6
+	};
+
+	private static final int[] RUNE_POUCH_QTY_VARBITS = {
+		VarbitID.RUNE_POUCH_QUANTITY_1,
+		VarbitID.RUNE_POUCH_QUANTITY_2,
+		VarbitID.RUNE_POUCH_QUANTITY_3,
+		VarbitID.RUNE_POUCH_QUANTITY_4,
+		VarbitID.RUNE_POUCH_QUANTITY_5,
+		VarbitID.RUNE_POUCH_QUANTITY_6
+	};
+
+	public static final PlayerLoadoutSnapshot LOGGED_OUT = PlayerLoadoutSnapshot.builder()
+		.loggedIn(false)
+		.bankOpen(false)
+		.accountType(IronmanType.NORMAL)
+		.activeSpellbook(SpellbookType.STANDARD)
+		.prayerPercent(100)
+		.runEnergyPercent(100)
+		.specEnergyPercent(100)
+		.inventoryCounts(Collections.emptyMap())
+		.equipmentCounts(Collections.emptyMap())
+		.runePouchCounts(Collections.emptyMap())
+		.bankCounts(Collections.emptyMap())
+		.build();
+
+	boolean loggedIn;
+	boolean bankOpen;
+	@Builder.Default
+	IronmanType accountType = IronmanType.NORMAL;
+	@Builder.Default
+	SpellbookType activeSpellbook = SpellbookType.STANDARD;
+	int prayerPercent;
+	int runEnergyPercent;
+	int specEnergyPercent;
+	@Builder.Default
+	Map<Integer, Integer> inventoryCounts = Collections.emptyMap();
+	@Builder.Default
+	Map<Integer, Integer> equipmentCounts = Collections.emptyMap();
+	@Builder.Default
+	Map<Integer, Integer> runePouchCounts = Collections.emptyMap();
+	@Builder.Default
+	Map<Integer, Integer> bankCounts = Collections.emptyMap();
+
+	public boolean isUltimateIronman()
+	{
+		return accountType == IronmanType.ULTIMATE_IRONMAN;
+	}
+
+	public String getAccountTypeShortLabel()
+	{
+		return accountType != null ? accountType.getShortLabel() : "";
+	}
+
+	public boolean hasRunePouchCarried()
+	{
+		for (int pouchId : ItemGroup.RUNE_POUCH.getItemIds())
+		{
+			if (inventoryCounts.getOrDefault(pouchId, 0) > 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Must be called on the RuneLite client thread.
+	 */
+	public static PlayerLoadoutSnapshot fromClient(Client client, ItemManager itemManager)
+	{
+		if (client == null || client.getGameState() != GameState.LOGGED_IN)
+		{
+			return LOGGED_OUT;
+		}
+
+		Map<Integer, Integer> inv = readContainer(client.getItemContainer(InventoryID.INV), itemManager);
+		Map<Integer, Integer> worn = readContainer(client.getItemContainer(InventoryID.WORN), itemManager);
+		Map<Integer, Integer> bank = readContainer(client.getItemContainer(InventoryID.BANK), itemManager);
+
+		Widget bankWidget = client.getWidget(InterfaceID.Bankmain.ITEMS_CONTAINER);
+		boolean bankOpen = bankWidget != null && !bankWidget.isHidden();
+
+		Map<Integer, Integer> pouchRunes = Collections.emptyMap();
+		boolean carryingPouch = false;
+		for (int pouchId : ItemGroup.RUNE_POUCH.getItemIds())
+		{
+			if (inv.getOrDefault(pouchId, 0) > 0)
+			{
+				carryingPouch = true;
+				break;
+			}
+		}
+		// Rune Pouch varbits retain contents even while banked, so only count pouch runes when carried.
+		if (carryingPouch)
+		{
+			pouchRunes = readRunePouchRunes(client);
+		}
+
+		int realPrayer = client.getRealSkillLevel(Skill.PRAYER);
+		int boostedPrayer = client.getBoostedSkillLevel(Skill.PRAYER);
+		int prayerPct = realPrayer > 0 ? Math.min(100, Math.max(0, (boostedPrayer * 100) / realPrayer)) : 100;
+		int runPct = Math.min(100, Math.max(0, client.getEnergy() / 100));
+		int specPct = Math.min(100, Math.max(0, client.getVarpValue(VarPlayerID.SA_ENERGY) / 10));
+
+		return PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.bankOpen(bankOpen)
+			.accountType(decodeAccountType(client.getVarbitValue(VarbitID.IRONMAN)))
+			.activeSpellbook(SpellbookType.fromVarbit(client.getVarbitValue(VarbitID.SPELLBOOK)))
+			.prayerPercent(prayerPct)
+			.runEnergyPercent(runPct)
+			.specEnergyPercent(specPct)
+			.inventoryCounts(Collections.unmodifiableMap(inv))
+			.equipmentCounts(Collections.unmodifiableMap(worn))
+			.runePouchCounts(Collections.unmodifiableMap(pouchRunes))
+			.bankCounts(Collections.unmodifiableMap(bank))
+			.build();
+	}
+
+	private static Map<Integer, Integer> readContainer(ItemContainer container, ItemManager itemManager)
+	{
+		if (container == null)
+		{
+			return Collections.emptyMap();
+		}
+		Item[] items = container.getItems();
+		if (items == null || items.length == 0)
+		{
+			return Collections.emptyMap();
+		}
+		Map<Integer, Integer> counts = new HashMap<>(items.length * 2);
+		for (Item item : items)
+		{
+			if (item == null || item.getId() <= 0 || item.getQuantity() <= 0)
+			{
+				continue;
+			}
+			int canonicalId = itemManager != null ? itemManager.canonicalize(item.getId()) : item.getId();
+			counts.merge(canonicalId, item.getQuantity(), Integer::sum);
+		}
+		return counts;
+	}
+
+	private static Map<Integer, Integer> readRunePouchRunes(Client client)
+	{
+		EnumComposition runeEnum = client.getEnum(EnumID.RUNEPOUCH_RUNE);
+		if (runeEnum == null)
+		{
+			return Collections.emptyMap();
+		}
+		Map<Integer, Integer> runes = new HashMap<>(8);
+		for (int i = 0; i < RUNE_POUCH_TYPE_VARBITS.length; i++)
+		{
+			int typeId = client.getVarbitValue(RUNE_POUCH_TYPE_VARBITS[i]);
+			int qty = client.getVarbitValue(RUNE_POUCH_QTY_VARBITS[i]);
+			if (typeId <= 0 || qty <= 0)
+			{
+				continue;
+			}
+			int runeItemId = runeEnum.getIntValue(typeId);
+			if (runeItemId > 0)
+			{
+				runes.merge(runeItemId, qty, Integer::sum);
+			}
+		}
+		return runes;
+	}
+
+	public static IronmanType decodeAccountType(int ironmanVarbit)
+	{
+		switch (ironmanVarbit)
+		{
+			case 1:
+				return IronmanType.IRONMAN;
+			case 2:
+				return IronmanType.ULTIMATE_IRONMAN;
+			case 3:
+				return IronmanType.HARDCORE_IRONMAN;
+			case 4:
+			case 6:
+				return IronmanType.GROUP_IRONMAN;
+			case 5:
+				return IronmanType.HARDCORE_GROUP_IRONMAN;
+			default:
+				return IronmanType.NORMAL;
+		}
+	}
+}

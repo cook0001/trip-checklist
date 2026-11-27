@@ -1,0 +1,452 @@
+package com.tripchecklist.data;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import javax.annotation.Nullable;
+import lombok.Getter;
+import net.runelite.api.gameval.ItemID;
+
+@Getter
+public enum ItemGroup
+{
+	PRAYER_POTION(
+		"Prayer / Restore Potion",
+		ItemID._4DOSEPRAYERRESTORE,
+		ids(
+			ItemID._4DOSEPRAYERRESTORE, ItemID._3DOSEPRAYERRESTORE, ItemID._2DOSEPRAYERRESTORE, ItemID._1DOSEPRAYERRESTORE,
+			ItemID._4DOSE2RESTORE, ItemID._3DOSE2RESTORE, ItemID._2DOSE2RESTORE, ItemID._1DOSE2RESTORE,
+			ItemID._4DOSE1PRAYER_REGENERATION
+		),
+		ids()
+	),
+	SUPER_RESTORE(
+		"Super Restore",
+		ItemID._4DOSE2RESTORE,
+		ids(ItemID._4DOSE2RESTORE, ItemID._3DOSE2RESTORE, ItemID._2DOSE2RESTORE, ItemID._1DOSE2RESTORE),
+		ids()
+	),
+	SARADOMIN_BREW(
+		"Saradomin Brew",
+		ItemID._4DOSEPOTIONOFSARADOMIN,
+		ids(ItemID._4DOSEPOTIONOFSARADOMIN, ItemID._3DOSEPOTIONOFSARADOMIN, ItemID._2DOSEPOTIONOFSARADOMIN, ItemID._1DOSEPOTIONOFSARADOMIN),
+		ids()
+	),
+	STAMINA_POTION(
+		"Stamina Potion",
+		ItemID._4DOSESTAMINA,
+		ids(ItemID._4DOSESTAMINA, ItemID._3DOSESTAMINA, ItemID._2DOSESTAMINA, ItemID._1DOSESTAMINA),
+		ids()
+	),
+	ANTIPOISON_OR_VENOM(
+		"Antivenom / Antipoison",
+		ItemID.ANTIVENOM_4,
+		ids(
+			ItemID.ANTIVENOM_4, ItemID.ANTIVENOM_3, ItemID.ANTIVENOM_2, ItemID.ANTIVENOM_1,
+			ItemID.ANTIVENOM4, ItemID.ANTIVENOM3, ItemID.ANTIVENOM2, ItemID.ANTIVENOM1,
+			ItemID.ANTIDOTE__4, ItemID.ANTIDOTE__3, ItemID.ANTIDOTE__2, ItemID.ANTIDOTE__1,
+			ItemID.ANTIDOTE_4, ItemID.ANTIDOTE_3, ItemID.ANTIDOTE_2, ItemID.ANTIDOTE_1,
+			ItemID._4DOSE2ANTIPOISON, ItemID._3DOSE2ANTIPOISON, ItemID._2DOSE2ANTIPOISON, ItemID._1DOSE2ANTIPOISON,
+			ItemID._4DOSEANTIPOISON, ItemID._3DOSEANTIPOISON, ItemID._2DOSEANTIPOISON, ItemID._1DOSEANTIPOISON
+		),
+		ids()
+	),
+	ANTIFIRE(
+		"Antifire Potion",
+		ItemID._4DOSE4ANTIDRAGON,
+		ids(
+			ItemID._4DOSE4ANTIDRAGON, ItemID._3DOSE4ANTIDRAGON, ItemID._2DOSE4ANTIDRAGON, ItemID._1DOSE4ANTIDRAGON,
+			ItemID._4DOSE3ANTIDRAGON, ItemID._3DOSE3ANTIDRAGON, ItemID._2DOSE3ANTIDRAGON, ItemID._1DOSE3ANTIDRAGON,
+			ItemID._4DOSE2ANTIDRAGON, ItemID._3DOSE2ANTIDRAGON, ItemID._2DOSE2ANTIDRAGON, ItemID._1DOSE2ANTIDRAGON,
+			ItemID._4DOSE1ANTIDRAGON, ItemID._3DOSE1ANTIDRAGON, ItemID._2DOSE1ANTIDRAGON, ItemID._1DOSE1ANTIDRAGON
+		),
+		ids()
+	),
+	SUPER_COMBAT(
+		"Super / Divine Combat",
+		ItemID._4DOSE2COMBAT,
+		ids(
+			ItemID._4DOSEDIVINECOMBAT, ItemID._3DOSEDIVINECOMBAT, ItemID._2DOSEDIVINECOMBAT, ItemID._1DOSEDIVINECOMBAT,
+			ItemID._4DOSE2COMBAT, ItemID._3DOSE2COMBAT, ItemID._2DOSE2COMBAT, ItemID._1DOSE2COMBAT
+		),
+		ids()
+	),
+	RANGING_POTION(
+		"Ranging / Bastion Potion",
+		ItemID._4DOSERANGERSPOTION,
+		ids(
+			ItemID._4DOSEDIVINEBASTION,
+			ItemID._4DOSEBASTION, ItemID._3DOSEBASTION, ItemID._2DOSEBASTION, ItemID._1DOSEBASTION,
+			ItemID._4DOSEDIVINERANGE, ItemID._3DOSEDIVINERANGE, ItemID._2DOSEDIVINERANGE, ItemID._1DOSEDIVINERANGE,
+			ItemID._4DOSERANGERSPOTION, ItemID._3DOSERANGERSPOTION, ItemID._2DOSERANGERSPOTION, ItemID._1DOSERANGERSPOTION
+		),
+		ids()
+	),
+	COMBAT_BOOST(
+		"Combat / Ranging Boost",
+		ItemID._4DOSE2COMBAT,
+		ids(
+			ItemID._4DOSEDIVINECOMBAT, ItemID._3DOSEDIVINECOMBAT, ItemID._2DOSEDIVINECOMBAT, ItemID._1DOSEDIVINECOMBAT,
+			ItemID._4DOSE2COMBAT, ItemID._3DOSE2COMBAT, ItemID._2DOSE2COMBAT, ItemID._1DOSE2COMBAT,
+			ItemID._4DOSEDIVINEBASTION,
+			ItemID._4DOSEBASTION, ItemID._3DOSEBASTION, ItemID._2DOSEBASTION, ItemID._1DOSEBASTION,
+			ItemID._4DOSEDIVINERANGE, ItemID._3DOSEDIVINERANGE, ItemID._2DOSEDIVINERANGE, ItemID._1DOSEDIVINERANGE,
+			ItemID._4DOSERANGERSPOTION, ItemID._3DOSERANGERSPOTION, ItemID._2DOSERANGERSPOTION, ItemID._1DOSERANGERSPOTION,
+			ItemID._4DOSEDIVINEBATTLEMAGE,
+			ItemID._4DOSEBATTLEMAGE, ItemID._3DOSEBATTLEMAGE, ItemID._2DOSEBATTLEMAGE, ItemID._1DOSEBATTLEMAGE
+		),
+		ids()
+	),
+	HARD_FOOD(
+		"Food (Shark / Manta / Angler / etc.)",
+		ItemID.SHARK,
+		ids(
+			ItemID.ANGLERFISH, ItemID.MANTARAY, ItemID.DARK_CRAB,
+			ItemID.SHARK, ItemID.MONKFISH, ItemID.SWORDFISH,
+			ItemID.LOBSTER, ItemID.BASS, ItemID.PINEAPPLE_PIZZA
+		),
+		ids()
+	),
+	COMBO_FOOD(
+		"Combo Food (Karambwan)",
+		ItemID.TBWT_COOKED_KARAMBWAN,
+		ids(ItemID.TBWT_COOKED_KARAMBWAN),
+		ids()
+	),
+	RUNE_POUCH(
+		"Rune Pouch (Standard or Divine)",
+		ItemID.BH_RUNE_POUCH,
+		ids(
+			ItemID.DIVINE_RUNE_POUCH, ItemID.DIVINE_RUNE_POUCH_TROUVER,
+			ItemID.BH_RUNE_POUCH, ItemID.BH_RUNE_POUCH_TROUVER
+		),
+		ids()
+	),
+	DIGSITE_PENDANT(
+		"Digsite Pendant",
+		ItemID.NECKLACE_OF_DIGSITE_5,
+		ids(
+			ItemID.NECKLACE_OF_DIGSITE_5, ItemID.NECKLACE_OF_DIGSITE_4,
+			ItemID.NECKLACE_OF_DIGSITE_3, ItemID.NECKLACE_OF_DIGSITE_2,
+			ItemID.NECKLACE_OF_DIGSITE_1
+		),
+		ids()
+	),
+	RING_OF_DUELING(
+		"Ring of Dueling",
+		ItemID.RING_OF_DUELING_8,
+		ids(
+			ItemID.RING_OF_DUELING_8, ItemID.RING_OF_DUELING_7, ItemID.RING_OF_DUELING_6, ItemID.RING_OF_DUELING_5,
+			ItemID.RING_OF_DUELING_4, ItemID.RING_OF_DUELING_3, ItemID.RING_OF_DUELING_2, ItemID.RING_OF_DUELING_1
+		),
+		ids()
+	),
+	GAMES_NECKLACE(
+		"Games Necklace",
+		ItemID.NECKLACE_OF_MINIGAMES_8,
+		ids(
+			ItemID.NECKLACE_OF_MINIGAMES_8, ItemID.NECKLACE_OF_MINIGAMES_7, ItemID.NECKLACE_OF_MINIGAMES_6, ItemID.NECKLACE_OF_MINIGAMES_5,
+			ItemID.NECKLACE_OF_MINIGAMES_4, ItemID.NECKLACE_OF_MINIGAMES_3, ItemID.NECKLACE_OF_MINIGAMES_2, ItemID.NECKLACE_OF_MINIGAMES_1
+		),
+		ids()
+	),
+	AMULET_OF_GLORY(
+		"Amulet of Glory",
+		ItemID.AMULET_OF_GLORY_6,
+		ids(
+			ItemID.AMULET_OF_GLORY_INF, ItemID.AMULET_OF_GLORY_6, ItemID.AMULET_OF_GLORY_5,
+			ItemID.AMULET_OF_GLORY_4, ItemID.AMULET_OF_GLORY_3, ItemID.AMULET_OF_GLORY_2, ItemID.AMULET_OF_GLORY_1
+		),
+		ids(ItemID.AMULET_OF_GLORY_INF)
+	),
+	SKILLS_NECKLACE(
+		"Skills Necklace",
+		ItemID.JEWL_NECKLACE_OF_SKILLS_6,
+		ids(
+			ItemID.JEWL_NECKLACE_OF_SKILLS_6, ItemID.JEWL_NECKLACE_OF_SKILLS_5, ItemID.JEWL_NECKLACE_OF_SKILLS_4,
+			ItemID.JEWL_NECKLACE_OF_SKILLS_3, ItemID.JEWL_NECKLACE_OF_SKILLS_2, ItemID.JEWL_NECKLACE_OF_SKILLS_1
+		),
+		ids()
+	),
+	COMBAT_BRACELET(
+		"Combat Bracelet",
+		ItemID.JEWL_BRACELET_OF_COMBAT_6,
+		ids(
+			ItemID.JEWL_BRACELET_OF_COMBAT_6, ItemID.JEWL_BRACELET_OF_COMBAT_5, ItemID.JEWL_BRACELET_OF_COMBAT_4,
+			ItemID.JEWL_BRACELET_OF_COMBAT_3, ItemID.JEWL_BRACELET_OF_COMBAT_2, ItemID.JEWL_BRACELET_OF_COMBAT_1
+		),
+		ids()
+	),
+	SLAYER_RING(
+		"Slayer Ring",
+		ItemID.SLAYER_RING_8,
+		ids(
+			ItemID.SLAYER_RING_ETERNAL,
+			ItemID.SLAYER_RING_8, ItemID.SLAYER_RING_7, ItemID.SLAYER_RING_6, ItemID.SLAYER_RING_5,
+			ItemID.SLAYER_RING_4, ItemID.SLAYER_RING_3, ItemID.SLAYER_RING_2, ItemID.SLAYER_RING_1
+		),
+		ids(ItemID.SLAYER_RING_ETERNAL)
+	),
+	RING_OF_WEALTH(
+		"Ring of Wealth",
+		ItemID.RING_OF_WEALTH_5,
+		ids(
+			ItemID.RING_OF_WEALTH_I5, ItemID.RING_OF_WEALTH_I4, ItemID.RING_OF_WEALTH_I3, ItemID.RING_OF_WEALTH_I2, ItemID.RING_OF_WEALTH_I1,
+			ItemID.RING_OF_WEALTH_5, ItemID.RING_OF_WEALTH_4, ItemID.RING_OF_WEALTH_3, ItemID.RING_OF_WEALTH_2, ItemID.RING_OF_WEALTH_1
+		),
+		ids()
+	),
+	NECKLACE_OF_PASSAGE(
+		"Necklace of Passage",
+		ItemID.NECKLACE_OF_PASSAGE_5,
+		ids(
+			ItemID.NECKLACE_OF_PASSAGE_5, ItemID.NECKLACE_OF_PASSAGE_4,
+			ItemID.NECKLACE_OF_PASSAGE_3, ItemID.NECKLACE_OF_PASSAGE_2, ItemID.NECKLACE_OF_PASSAGE_1
+		),
+		ids()
+	),
+	BURNING_AMULET(
+		"Burning Amulet",
+		ItemID.BURNING_AMULET_5,
+		ids(
+			ItemID.BURNING_AMULET_5, ItemID.BURNING_AMULET_4,
+			ItemID.BURNING_AMULET_3, ItemID.BURNING_AMULET_2, ItemID.BURNING_AMULET_1
+		),
+		ids()
+	),
+	FAIRY_STAFF(
+		"Dramen / Lunar Staff",
+		ItemID.DRAMEN_STAFF,
+		ids(ItemID.DRAMEN_STAFF, ItemID.LUNAR_MOONCLAN_LIMINAL_STAFF),
+		ids()
+	),
+	EXPLORERS_RING(
+		"Explorer's Ring",
+		ItemID.LUMBRIDGE_RING_ELITE,
+		ids(
+			ItemID.LUMBRIDGE_RING_ELITE, ItemID.LUMBRIDGE_RING_HARD,
+			ItemID.LUMBRIDGE_RING_MEDIUM, ItemID.LUMBRIDGE_RING_EASY
+		),
+		ids()
+	),
+	ARDOUGNE_CLOAK(
+		"Ardougne Cloak",
+		ItemID.ARDY_CAPE_ELITE,
+		ids(
+			ItemID.ARDY_CAPE_ELITE, ItemID.ARDY_CAPE_HARD,
+			ItemID.ARDY_CAPE_MEDIUM, ItemID.ARDY_CAPE_EASY
+		),
+		ids()
+	),
+	KOUREND_TELEPORT(
+		"Xeric's Talisman / Book of the Dead",
+		ItemID.XERIC_TALISMAN,
+		ids(ItemID.XERIC_TALISMAN, ItemID.BOOK_OF_THE_DEAD, ItemID.VEOS_KHAREDSTS_MEMOIRS),
+		ids()
+	),
+	EMERGENCY_TELEPORT(
+		"One-Click Emergency Teleport",
+		ItemID.MM2_ROYAL_SEED_POD,
+		ids(
+			ItemID.MM2_ROYAL_SEED_POD,
+			ItemID.POH_TABLET_TELEPORTTOHOUSE,
+			ItemID.SKILLCAPE_CONSTRUCTION, ItemID.SKILLCAPE_CONSTRUCTION_TRIMMED,
+			ItemID.SKILLCAPE_CRAFTING, ItemID.SKILLCAPE_CRAFTING_TRIMMED,
+			ItemID.SKILLCAPE_FARMING, ItemID.SKILLCAPE_FARMING_TRIMMED,
+			ItemID.ECTOPHIAL, ItemID.PRIF_TELEPORT_CRYSTAL,
+			ItemID.POH_TABLET_VARROCKTELEPORT, ItemID.POH_TABLET_CAMELOTTELEPORT,
+			ItemID.RING_OF_DUELING_8, ItemID.RING_OF_DUELING_7, ItemID.RING_OF_DUELING_6, ItemID.RING_OF_DUELING_5,
+			ItemID.RING_OF_DUELING_4, ItemID.RING_OF_DUELING_3, ItemID.RING_OF_DUELING_2, ItemID.RING_OF_DUELING_1
+		),
+		ids()
+	),
+	SECATEURS(
+		"Magic / Normal Secateurs",
+		ItemID.FAIRY_ENCHANTED_SECATEURS,
+		ids(ItemID.FAIRY_ENCHANTED_SECATEURS, ItemID.SECATEURS),
+		ids()
+	),
+	COMPOST(
+		"Compost (Bottomless or Buckets)",
+		ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED,
+		ids(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED, ItemID.BUCKET_ULTRACOMPOST, ItemID.BUCKET_SUPERCOMPOST),
+		ids(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED)
+	),
+	HERB_SEEDS(
+		"Herb Seeds (Any)",
+		ItemID.RANARR_SEED,
+		ids(
+			ItemID.TORSTOL_SEED, ItemID.SNAPDRAGON_SEED, ItemID.RANARR_SEED,
+			ItemID.TOADFLAX_SEED, ItemID.KWUARM_SEED, ItemID.CADANTINE_SEED,
+			ItemID.LANTADYME_SEED, ItemID.DWARF_WEED_SEED, ItemID.IRIT_SEED,
+			ItemID.AVANTOE_SEED, ItemID.HARRALANDER_SEED, ItemID.TARROMIN_SEED,
+			ItemID.MARRENTILL_SEED, ItemID.GUAM_SEED
+		),
+		ids()
+	),
+	HOP_SEEDS(
+		"Hop Seeds (Birdhouse Bait)",
+		ItemID.BARLEY_SEED,
+		ids(
+			ItemID.BARLEY_SEED, ItemID.HAMMERSTONE_HOP_SEED, ItemID.ASGARNIAN_HOP_SEED,
+			ItemID.JUTE_SEED, ItemID.YANILLIAN_HOP_SEED, ItemID.KRANDORIAN_HOP_SEED,
+			ItemID.WILDBLOOD_HOP_SEED
+		),
+		ids()
+	),
+	BIRDHOUSE_MATERIALS(
+		"Birdhouse Logs or Built Birdhouses",
+		ItemID.REDWOOD_LOGS,
+		ids(
+			ItemID.REDWOOD_LOGS, ItemID.MAGIC_LOGS, ItemID.YEW_LOGS,
+			ItemID.MAHOGANY_LOGS, ItemID.MAPLE_LOGS, ItemID.TEAK_LOGS,
+			ItemID.WILLOW_LOGS, ItemID.OAK_LOGS, ItemID.LOGS,
+			ItemID.BIRDHOUSE_REDWOOD, ItemID.BIRDHOUSE_MAGIC, ItemID.BIRDHOUSE_YEW,
+			ItemID.BIRDHOUSE_MAHOGANY, ItemID.BIRDHOUSE_MAPLE, ItemID.BIRDHOUSE_TEAK,
+			ItemID.BIRDHOUSE_WILLOW, ItemID.BIRDHOUSE_OAK, ItemID.BIRDHOUSE_NORMAL
+		),
+		ids()
+	),
+	SLAYER_HELM(
+		"Slayer Helmet (Any Variant)",
+		ItemID.SLAYER_HELM_I,
+		ids(
+			ItemID.SLAYER_HELM, ItemID.SLAYER_HELM_I,
+			ItemID.SLAYER_HELM_BLACK, ItemID.SLAYER_HELM_I_BLACK,
+			ItemID.SLAYER_HELM_GREEN, ItemID.SLAYER_HELM_I_GREEN,
+			ItemID.SLAYER_HELM_RED, ItemID.SLAYER_HELM_I_RED,
+			ItemID.SLAYER_HELM_PURPLE, ItemID.SLAYER_HELM_I_PURPLE,
+			ItemID.SLAYER_HELM_TURQUOISE, ItemID.SLAYER_HELM_I_TURQUOISE,
+			ItemID.SLAYER_HELM_HYDRA, ItemID.SLAYER_HELM_I_HYDRA,
+			ItemID.SLAYER_HELM_TWISTED, ItemID.SLAYER_HELM_I_TWISTED
+		),
+		ids()
+	),
+	AXE(
+		"Axe (Any Tier)",
+		ItemID.DRAGON_AXE,
+		ids(
+			ItemID.CRYSTAL_AXE, ItemID.CRYSTAL_AXE_2H, ItemID.INFERNAL_AXE,
+			ItemID.DRAGON_AXE, ItemID.RUNE_AXE, ItemID.ADAMANT_AXE,
+			ItemID.MITHRIL_AXE, ItemID.BLACK_AXE, ItemID.STEEL_AXE,
+			ItemID.IRON_AXE, ItemID.BRONZE_AXE
+		),
+		ids()
+	),
+	PICKAXE(
+		"Pickaxe (Any Tier)",
+		ItemID.DRAGON_PICKAXE,
+		ids(
+			ItemID.CRYSTAL_PICKAXE, ItemID.INFERNAL_PICKAXE, ItemID.DRAGON_PICKAXE,
+			ItemID.RUNE_PICKAXE, ItemID.ADAMANT_PICKAXE, ItemID.MITHRIL_PICKAXE,
+			ItemID.STEEL_PICKAXE, ItemID.IRON_PICKAXE, ItemID.BRONZE_PICKAXE
+		),
+		ids()
+	),
+	HARPOON(
+		"Harpoon (Any Tier)",
+		ItemID.DRAGON_HARPOON,
+		ids(ItemID.CRYSTAL_HARPOON, ItemID.INFERNAL_HARPOON, ItemID.DRAGON_HARPOON, ItemID.HARPOON),
+		ids()
+	),
+	ESSENCE_POUCH(
+		"Essence Pouch (Colossal / Giant / etc.)",
+		ItemID.RCU_POUCH_COLOSSAL,
+		ids(
+			ItemID.RCU_POUCH_COLOSSAL, ItemID.RCU_POUCH_GIANT,
+			ItemID.RCU_POUCH_LARGE, ItemID.RCU_POUCH_MEDIUM, ItemID.RCU_POUCH_SMALL
+		),
+		ids(ItemID.RCU_POUCH_COLOSSAL)
+	),
+	LOG_BASKET(
+		"Log Basket (Open or Closed)",
+		ItemID.LOG_BASKET_CLOSED,
+		ids(ItemID.LOG_BASKET_CLOSED, ItemID.LOG_BASKET_OPEN),
+		ids()
+	),
+	FISH_BARREL(
+		"Fish Barrel (Open or Closed)",
+		ItemID.FISH_BARREL_CLOSED,
+		ids(ItemID.FISH_BARREL_CLOSED, ItemID.FISH_BARREL_OPEN),
+		ids()
+	);
+
+	private static final Map<String, ItemGroup> BY_NAME;
+	private static final Map<Integer, ItemGroup> PRIMARY_GROUP_BY_ITEM;
+
+	static
+	{
+		Map<String, ItemGroup> byName = new HashMap<>();
+		Map<Integer, ItemGroup> byItem = new HashMap<>();
+		for (ItemGroup group : values())
+		{
+			byName.put(group.name(), group);
+			// Skip composite umbrella groups when reverse-mapping captured items so captures pick specific groups.
+			if (group == COMBAT_BOOST || group == EMERGENCY_TELEPORT)
+			{
+				continue;
+			}
+			for (int id : group.itemIds)
+			{
+				byItem.putIfAbsent(id, group);
+			}
+		}
+		BY_NAME = Collections.unmodifiableMap(byName);
+		PRIMARY_GROUP_BY_ITEM = Collections.unmodifiableMap(byItem);
+	}
+
+	private final String displayName;
+	private final int iconItemId;
+	private final Set<Integer> itemIds;
+	private final Set<Integer> fullSatisfyItemIds;
+
+	ItemGroup(String displayName, int iconItemId, Set<Integer> itemIds, Set<Integer> fullSatisfyItemIds)
+	{
+		this.displayName = displayName;
+		this.iconItemId = iconItemId;
+		this.itemIds = itemIds;
+		this.fullSatisfyItemIds = fullSatisfyItemIds;
+	}
+
+	private static Set<Integer> ids(int... values)
+	{
+		if (values == null || values.length == 0)
+		{
+			return Collections.emptySet();
+		}
+		Set<Integer> set = new LinkedHashSet<>(values.length * 2);
+		for (int value : values)
+		{
+			set.add(value);
+		}
+		return Collections.unmodifiableSet(set);
+	}
+
+	public boolean matches(int itemId)
+	{
+		return itemIds.contains(itemId);
+	}
+
+	public boolean satisfiesFullQuantity(int itemId)
+	{
+		return fullSatisfyItemIds.contains(itemId);
+	}
+
+	@Nullable
+	public static ItemGroup fromName(@Nullable String name)
+	{
+		if (name == null || name.isEmpty())
+		{
+			return null;
+		}
+		return BY_NAME.get(name);
+	}
+
+	@Nullable
+	public static ItemGroup detectForItemId(int itemId)
+	{
+		return PRIMARY_GROUP_BY_ITEM.get(itemId);
+	}
+}
