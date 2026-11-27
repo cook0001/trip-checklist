@@ -28,7 +28,7 @@ public class BuiltInPresetsTest
 	public void everyPresetHasUniqueIdAndValidItems()
 	{
 		List<TripChecklist> presets = BuiltInPresets.all();
-		assertTrue("Expected at least 24 curated built-in presets", presets.size() >= 24);
+		assertTrue("Expected at least 27 curated built-in presets", presets.size() >= 27);
 
 		Set<String> ids = new HashSet<>();
 		Set<ChecklistCategory> coveredCategories = EnumSet.noneOf(ChecklistCategory.class);

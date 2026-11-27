@@ -80,7 +80,34 @@ public final class BuiltInPresets
 			))
 			.build(),
 
-		// Slayer (2)
+		// Slayer (4)
+		TripChecklist.builder()
+			.id("preset-slayer-basic")
+			.name("Slayer Task (Basic Supplies)")
+			.category(ChecklistCategory.SLAYER)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minPrayerPercent(90)
+			.notes("Core Slayer setup without fixed armor slots — verifies Slayer Helm, potions, food, emergency teleport, and optional Bonecrusher, Ash Sanctifier, Herb Sack, and Cannon.")
+			.items(Arrays.asList(
+				ChecklistItem.group("Slayer Helmet", ItemGroup.SLAYER_HELM, 1, ItemSlotScope.EQUIPMENT, false),
+				ChecklistItem.group("Emergency Teleport", ItemGroup.EMERGENCY_TELEPORT, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Prayer / Restore Potions", ItemGroup.PRAYER_POTION, 4, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Food", ItemGroup.HARD_FOOD, 8, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Combat / Ranging / Mage Boost", ItemGroup.COMBAT_BOOST, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Slayer Bracelet", ItemGroup.SLAYER_BRACELET, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Slayer Ring", ItemGroup.SLAYER_RING, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Antivenom / Antipoison", ItemGroup.ANTIPOISON_OR_VENOM, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Bonecrusher / Necklace", ItemGroup.BONECRUSHER, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.exact("Ash Sanctifier", ItemID.ASH_SANCTIFIER, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Herb Sack", ItemGroup.HERB_SACK, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Gem Bag", ItemGroup.GEM_BAG, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Dwarf Multicannon (4 parts)", ItemGroup.DWARF_CANNON_PARTS, 4, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Cannonballs", ItemGroup.CANNONBALLS, 500, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Rune Pouch", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true)
+			))
+			.build(),
+
 		TripChecklist.builder()
 			.id("preset-slayer-general")
 			.name("Slayer Task (Melee)")
@@ -107,6 +134,44 @@ public final class BuiltInPresets
 				ChecklistItem.group("Food", ItemGroup.HARD_FOOD, 8, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.group("Combat Boost", ItemGroup.SUPER_COMBAT, 1, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.group("Special Attack Weapon", ItemGroup.SPEC_WEAPON, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Slayer Bracelet", ItemGroup.SLAYER_BRACELET, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Slayer Ring", ItemGroup.SLAYER_RING, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Antivenom / Antipoison", ItemGroup.ANTIPOISON_OR_VENOM, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Herb Sack", ItemGroup.HERB_SACK, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Bonecrusher / Necklace", ItemGroup.BONECRUSHER, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.exact("Ash Sanctifier", ItemID.ASH_SANCTIFIER, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Dwarf Multicannon (4 parts)", ItemGroup.DWARF_CANNON_PARTS, 4, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Cannonballs", ItemGroup.CANNONBALLS, 500, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Rune Pouch", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true)
+			))
+			.build(),
+
+		TripChecklist.builder()
+			.id("preset-slayer-ranged")
+			.name("Slayer Task (Ranged / Cannon)")
+			.category(ChecklistCategory.SLAYER)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minPrayerPercent(90)
+			.checkRangedAmmo(true)
+			.notes("Account-aware Ranged Slayer gear with Ammo Slot check, optional Dwarf Multicannon + Cannonballs, and Slayer utilities.")
+			.items(Arrays.asList(
+				ChecklistItem.group("Slayer Helmet", ItemGroup.SLAYER_HELM, 1, ItemSlotScope.EQUIPMENT, false),
+				ChecklistItem.group("Ranged Weapon", ItemGroup.RANGED_WEAPON, 1, ItemSlotScope.EQUIPMENT, false),
+				ChecklistItem.group("Ranged Body", ItemGroup.RANGED_BODY, 1, ItemSlotScope.EQUIPMENT, false),
+				ChecklistItem.group("Ranged Legs", ItemGroup.RANGED_LEGS, 1, ItemSlotScope.EQUIPMENT, false),
+				ChecklistItem.group("Ranged Off-hand", ItemGroup.RANGED_OFFHAND, 1, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Ranged Amulet", ItemGroup.RANGED_AMULET, 1, ItemSlotScope.EQUIPMENT, false),
+				ChecklistItem.group("Ranged Cape / Quiver", ItemGroup.RANGED_CAPE, 1, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Ranged Gloves", ItemGroup.RANGED_GLOVES, 1, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Ranged Boots", ItemGroup.RANGED_BOOTS, 1, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Ranged Ring", ItemGroup.RANGED_RING, 1, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Emergency Teleport", ItemGroup.EMERGENCY_TELEPORT, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Ranging / Bastion Potion", ItemGroup.RANGING_POTION, 2, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Prayer / Restore Potions", ItemGroup.PRAYER_POTION, 4, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Food", ItemGroup.HARD_FOOD, 8, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Dwarf Multicannon (4 parts)", ItemGroup.DWARF_CANNON_PARTS, 4, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Cannonballs", ItemGroup.CANNONBALLS, 500, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.group("Slayer Bracelet", ItemGroup.SLAYER_BRACELET, 1, ItemSlotScope.ANY, true),
 				ChecklistItem.group("Slayer Ring", ItemGroup.SLAYER_RING, 1, ItemSlotScope.ANY, true),
 				ChecklistItem.group("Antivenom / Antipoison", ItemGroup.ANTIPOISON_OR_VENOM, 1, ItemSlotScope.INVENTORY, true),
@@ -149,7 +214,35 @@ public final class BuiltInPresets
 			))
 			.build(),
 
-		// Bossing (5)
+		// Bossing (6)
+		TripChecklist.builder()
+			.id("preset-bossing-basic")
+			.name("Bossing — Basic Supplies")
+			.category(ChecklistCategory.BOSSING)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minPrayerPercent(95)
+			.minRunEnergy(80)
+			.minSpecPercent(100)
+			.notes("Core PvM supplies for any combat style without fixed armor slots — potions, food, emergency teleport, plus optional Brews, Antivenom, Bonecrusher, Ash Sanctifier, and Thralls.")
+			.items(Arrays.asList(
+				ChecklistItem.group("Combat / Ranging / Mage Boost", ItemGroup.COMBAT_BOOST, 2, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Prayer / Restore Potions", ItemGroup.PRAYER_POTION, 6, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Hard Food", ItemGroup.HARD_FOOD, 10, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Emergency Teleport", ItemGroup.EMERGENCY_TELEPORT, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Combo Food (Karambwan)", ItemGroup.COMBO_FOOD, 4, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Saradomin Brew", ItemGroup.SARADOMIN_BREW, 4, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Stamina Potion", ItemGroup.STAMINA_POTION, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Antivenom / Antipoison", ItemGroup.ANTIPOISON_OR_VENOM, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Special Attack Weapon", ItemGroup.SPEC_WEAPON, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Bonecrusher / Necklace", ItemGroup.BONECRUSHER, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.exact("Ash Sanctifier", ItemID.ASH_SANCTIFIER, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Herb Sack", ItemGroup.HERB_SACK, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.exact("Book of the Dead (Thralls)", ItemID.BOOK_OF_THE_DEAD, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Rune Pouch", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true)
+			))
+			.build(),
+
 		TripChecklist.builder()
 			.id("preset-bossing-general")
 			.name("Bossing — Melee")
@@ -159,7 +252,7 @@ public final class BuiltInPresets
 			.minPrayerPercent(95)
 			.minRunEnergy(80)
 			.minSpecPercent(100)
-			.notes("Account-aware Melee PvM loadout selecting your best usable gear from bank and stats, plus spec weapon and bossing supplies.")
+			.notes("Account-aware Melee PvM loadout selecting your best usable gear from bank and stats, plus spec weapon, potions, and optional Bonecrusher/Ash Sanctifier.")
 			.items(Arrays.asList(
 				ChecklistItem.group("Melee Helm", ItemGroup.MELEE_HEAD, 1, ItemSlotScope.EQUIPMENT, false),
 				ChecklistItem.group("Melee Weapon", ItemGroup.MELEE_WEAPON, 1, ItemSlotScope.EQUIPMENT, false),
@@ -177,6 +270,10 @@ public final class BuiltInPresets
 				ChecklistItem.group("Hard Food", ItemGroup.HARD_FOOD, 10, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.group("Combo Food (Karambwan)", ItemGroup.COMBO_FOOD, 4, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.group("Stamina Potion", ItemGroup.STAMINA_POTION, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Antivenom / Antipoison", ItemGroup.ANTIPOISON_OR_VENOM, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Bonecrusher / Necklace", ItemGroup.BONECRUSHER, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.exact("Ash Sanctifier", ItemID.ASH_SANCTIFIER, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Herb Sack", ItemGroup.HERB_SACK, 1, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.exact("Book of the Dead (Thralls)", ItemID.BOOK_OF_THE_DEAD, 1, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.group("Emergency Teleport", ItemGroup.EMERGENCY_TELEPORT, 1, ItemSlotScope.ANY, false),
 				ChecklistItem.group("Rune Pouch", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true)
@@ -209,6 +306,10 @@ public final class BuiltInPresets
 				ChecklistItem.group("Prayer / Restore Potions", ItemGroup.PRAYER_POTION, 6, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.group("Hard Food", ItemGroup.HARD_FOOD, 10, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.group("Combo Food (Karambwan)", ItemGroup.COMBO_FOOD, 4, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Antivenom / Antipoison", ItemGroup.ANTIPOISON_OR_VENOM, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Bonecrusher / Necklace", ItemGroup.BONECRUSHER, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.exact("Ash Sanctifier", ItemID.ASH_SANCTIFIER, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Herb Sack", ItemGroup.HERB_SACK, 1, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.exact("Book of the Dead (Thralls)", ItemID.BOOK_OF_THE_DEAD, 1, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.group("Emergency Teleport", ItemGroup.EMERGENCY_TELEPORT, 1, ItemSlotScope.ANY, false),
 				ChecklistItem.group("Rune Pouch", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true)
@@ -238,6 +339,10 @@ public final class BuiltInPresets
 				ChecklistItem.group("Saturated / Imbued Heart", ItemGroup.MAGIC_BOOST_HEART, 1, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.group("Prayer / Restore Potions", ItemGroup.PRAYER_POTION, 6, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.group("Hard Food", ItemGroup.HARD_FOOD, 10, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Antivenom / Antipoison", ItemGroup.ANTIPOISON_OR_VENOM, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Bonecrusher / Necklace", ItemGroup.BONECRUSHER, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.exact("Ash Sanctifier", ItemID.ASH_SANCTIFIER, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Herb Sack", ItemGroup.HERB_SACK, 1, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.exact("Book of the Dead (Thralls)", ItemID.BOOK_OF_THE_DEAD, 1, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.group("Emergency Teleport", ItemGroup.EMERGENCY_TELEPORT, 1, ItemSlotScope.ANY, false),
 				ChecklistItem.group("Rune Pouch", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, false)
