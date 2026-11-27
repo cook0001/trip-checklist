@@ -277,7 +277,7 @@ public final class BuiltInPresets
 			.notes("Matches all Harpoons (selecting your best usable tier) plus optional open/closed Fish Barrel and bank teleport.")
 			.items(Arrays.asList(
 				ChecklistItem.group("Harpoon (Best Usable)", ItemGroup.HARPOON, 1, ItemSlotScope.ANY, false),
-				ChecklistItem.group("Fish Barrel", ItemGroup.FISH_BARREL, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Fish Barrel / Sack Barrel", ItemGroup.FISH_BARREL, 1, ItemSlotScope.ANY, true),
 				ChecklistItem.group("Ring of Dueling", ItemGroup.RING_OF_DUELING, 1, ItemSlotScope.ANY, true)
 			))
 			.build(),

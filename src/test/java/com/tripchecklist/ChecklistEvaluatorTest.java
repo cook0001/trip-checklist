@@ -149,6 +149,46 @@ public class ChecklistEvaluatorTest
 		assertEquals(ItemStatus.SATISFIED, eval.getItems().get(1).getStatus());
 		assertEquals("Worn Forestry Basket must also satisfy Log / Forestry Basket",
 			ItemStatus.SATISFIED, eval.getItems().get(2).getStatus());
+
+		// Plain Forestry Kit without Log Basket or Forestry Basket: kit is satisfied, Log Basket falls back to base Log Basket (not Forestry Basket)
+		Map<Integer, Integer> plainKitWorn = new HashMap<>();
+		plainKitWorn.put(ItemID.RUNE_AXE_2H, 1);
+		plainKitWorn.put(ItemID.FORESTRY_KIT, 1);
+		PlayerLoadoutSnapshot plainKitSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.skillLevels(Collections.singletonMap(Skill.WOODCUTTING, 55))
+			.equipmentCounts(plainKitWorn)
+			.inventoryCounts(Collections.emptyMap())
+			.bankCounts(Collections.emptyMap())
+			.build();
+
+		ChecklistEvaluation plainEval = ChecklistEvaluator.evaluate(wcPreset, plainKitSnap, true);
+		assertTrue("Worn Rune 2h axe + plain Forestry Kit should be READY", plainEval.isReady());
+		assertEquals(ItemID.FORESTRY_KIT, plainEval.getItems().get(1).getRecommendedItemId());
+		assertEquals(ItemStatus.SATISFIED, plainEval.getItems().get(1).getStatus());
+		assertEquals(ItemStatus.OPTIONAL_MISSING, plainEval.getItems().get(2).getStatus());
+		assertEquals("Unowned combined Forestry Basket must not be pushed over base Log Basket",
+			ItemID.LOG_BASKET_OPEN, plainEval.getItems().get(2).getRecommendedItemId());
+
+		// Worn Fish Sack Barrel satisfies Fish Barrel in Fishing preset
+		TripChecklist fishPreset = BuiltInPresets.all().stream()
+			.filter(p -> "preset-skilling-fishing".equals(p.getId()))
+			.findFirst()
+			.orElseThrow();
+		Map<Integer, Integer> fishWorn = new HashMap<>();
+		fishWorn.put(ItemID.DRAGON_HARPOON, 1);
+		fishWorn.put(ItemID.FISH_SACK_BARREL_OPEN, 1);
+		PlayerLoadoutSnapshot fishSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.skillLevels(Collections.singletonMap(Skill.FISHING, 70))
+			.equipmentCounts(fishWorn)
+			.build();
+		ChecklistEvaluation fishEval = ChecklistEvaluator.evaluate(fishPreset, fishSnap, true);
+		assertTrue(fishEval.isReady());
+		assertEquals(ItemStatus.SATISFIED, fishEval.getItems().get(1).getStatus());
+		assertEquals(ItemID.FISH_SACK_BARREL_OPEN, fishEval.getItems().get(1).getRecommendedItemId());
 	}
 
 	@Test

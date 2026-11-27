@@ -142,10 +142,10 @@ public enum ItemGroup
 	),
 	RUNE_POUCH(
 		"Rune Pouch (Standard or Divine)",
-		ItemID.DIVINE_RUNE_POUCH,
+		ItemID.BH_RUNE_POUCH,
 		options(
-			p2p(ItemID.DIVINE_RUNE_POUCH_TROUVER),
-			p2p(ItemID.DIVINE_RUNE_POUCH),
+			p2pUpgrade(ItemID.DIVINE_RUNE_POUCH_TROUVER),
+			p2pUpgrade(ItemID.DIVINE_RUNE_POUCH),
 			p2p(ItemID.BH_RUNE_POUCH_TROUVER),
 			p2p(ItemID.BH_RUNE_POUCH)
 		)
@@ -298,9 +298,9 @@ public enum ItemGroup
 	),
 	COMPOST(
 		"Compost (Bottomless or Buckets)",
-		ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED,
+		ItemID.BUCKET_ULTRACOMPOST,
 		options(
-			p2pUnlimited(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED),
+			p2pUpgradeUnlimited(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED),
 			p2p(ItemID.BUCKET_ULTRACOMPOST),
 			p2p(ItemID.BUCKET_SUPERCOMPOST)
 		)
@@ -478,10 +478,10 @@ public enum ItemGroup
 	),
 	FORESTRY_KIT(
 		"Forestry Kit / Basket",
-		ItemID.FORESTRY_BASKET_OPEN,
+		ItemID.FORESTRY_KIT,
 		options(
-			p2p(ItemID.FORESTRY_BASKET_OPEN),
-			p2p(ItemID.FORESTRY_BASKET_CLOSED),
+			p2pUpgrade(ItemID.FORESTRY_BASKET_OPEN),
+			p2pUpgrade(ItemID.FORESTRY_BASKET_CLOSED),
 			p2p(ItemID.FORESTRY_KIT)
 		)
 	),
@@ -489,22 +489,27 @@ public enum ItemGroup
 		"Log / Forestry Basket",
 		ItemID.LOG_BASKET_OPEN,
 		options(
-			p2p(ItemID.FORESTRY_BASKET_OPEN),
-			p2p(ItemID.FORESTRY_BASKET_CLOSED),
+			p2pUpgrade(ItemID.FORESTRY_BASKET_OPEN),
+			p2pUpgrade(ItemID.FORESTRY_BASKET_CLOSED),
 			p2p(ItemID.LOG_BASKET_OPEN),
 			p2p(ItemID.LOG_BASKET_CLOSED)
 		)
 	),
 	FISH_BARREL(
-		"Fish Barrel (Open or Closed)",
+		"Fish Barrel / Sack Barrel",
 		ItemID.FISH_BARREL_OPEN,
-		options(p2p(ItemID.FISH_BARREL_OPEN), p2p(ItemID.FISH_BARREL_CLOSED))
+		options(
+			p2pUpgrade(ItemID.FISH_SACK_BARREL_OPEN),
+			p2pUpgrade(ItemID.FISH_SACK_BARREL_CLOSED),
+			p2p(ItemID.FISH_BARREL_OPEN),
+			p2p(ItemID.FISH_BARREL_CLOSED)
+		)
 	),
 	HERB_SACK(
 		"Herb Sack (Open or Closed)",
 		ItemID.SLAYER_HERB_SACK_OPEN,
 		options(
-			p2p(ItemID.SLAYER_HERB_SACK_SILK_OPEN), p2p(ItemID.SLAYER_HERB_SACK_SILK),
+			p2pUpgrade(ItemID.SLAYER_HERB_SACK_SILK_OPEN), p2pUpgrade(ItemID.SLAYER_HERB_SACK_SILK),
 			p2p(ItemID.SLAYER_HERB_SACK_OPEN), p2p(ItemID.SLAYER_HERB_SACK)
 		)
 	),
@@ -526,7 +531,7 @@ public enum ItemGroup
 	BONECRUSHER(
 		"Bonecrusher / Necklace",
 		ItemID.BONECRUSHER,
-		options(p2p(ItemID.BONECRUSHER_NECKLACE, Skill.PRAYER, 80), p2p(ItemID.BONECRUSHER))
+		options(p2pUpgrade(ItemID.BONECRUSHER_NECKLACE, Skill.PRAYER, 80), p2p(ItemID.BONECRUSHER))
 	),
 	DRAGONFIRE_SHIELD(
 		"Dragonfire Protection Shield",
@@ -1078,6 +1083,7 @@ public enum ItemGroup
 		boolean membersOnly;
 		Map<Skill, Integer> skillRequirements;
 		boolean satisfiesFullQuantity;
+		boolean combinedUpgrade;
 
 		public boolean isUsableBy(PlayerLoadoutSnapshot snapshot)
 		{
@@ -1162,22 +1168,37 @@ public enum ItemGroup
 
 	private static ItemOption p2p(int itemId)
 	{
-		return new ItemOption(itemId, true, Collections.emptyMap(), false);
+		return new ItemOption(itemId, true, Collections.emptyMap(), false, false);
+	}
+
+	private static ItemOption p2pUpgrade(int itemId)
+	{
+		return new ItemOption(itemId, true, Collections.emptyMap(), false, true);
+	}
+
+	private static ItemOption p2pUpgrade(int itemId, Skill skill, int level)
+	{
+		return new ItemOption(itemId, true, req(skill, level), false, true);
+	}
+
+	private static ItemOption p2pUpgradeUnlimited(int itemId)
+	{
+		return new ItemOption(itemId, true, Collections.emptyMap(), true, true);
 	}
 
 	private static ItemOption p2pUnlimited(int itemId)
 	{
-		return new ItemOption(itemId, true, Collections.emptyMap(), true);
+		return new ItemOption(itemId, true, Collections.emptyMap(), true, false);
 	}
 
 	private static ItemOption p2pUnlimited(int itemId, Skill skill, int level)
 	{
-		return new ItemOption(itemId, true, req(skill, level), true);
+		return new ItemOption(itemId, true, req(skill, level), true, false);
 	}
 
 	private static ItemOption p2p(int itemId, Skill skill, int level)
 	{
-		return new ItemOption(itemId, true, req(skill, level), false);
+		return new ItemOption(itemId, true, req(skill, level), false, false);
 	}
 
 	private static ItemOption p2p(int itemId, Skill s1, int l1, Skill s2, int l2)
@@ -1185,17 +1206,17 @@ public enum ItemGroup
 		Map<Skill, Integer> map = new EnumMap<>(Skill.class);
 		map.put(s1, l1);
 		map.put(s2, l2);
-		return new ItemOption(itemId, true, Collections.unmodifiableMap(map), false);
+		return new ItemOption(itemId, true, Collections.unmodifiableMap(map), false, false);
 	}
 
 	private static ItemOption f2p(int itemId)
 	{
-		return new ItemOption(itemId, false, Collections.emptyMap(), false);
+		return new ItemOption(itemId, false, Collections.emptyMap(), false, false);
 	}
 
 	private static ItemOption f2p(int itemId, Skill skill, int level)
 	{
-		return new ItemOption(itemId, false, req(skill, level), false);
+		return new ItemOption(itemId, false, req(skill, level), false, false);
 	}
 
 	private static ItemOption f2p(int itemId, Skill s1, int l1, Skill s2, int l2)
@@ -1203,7 +1224,7 @@ public enum ItemGroup
 		Map<Skill, Integer> map = new EnumMap<>(Skill.class);
 		map.put(s1, l1);
 		map.put(s2, l2);
-		return new ItemOption(itemId, false, Collections.unmodifiableMap(map), false);
+		return new ItemOption(itemId, false, Collections.unmodifiableMap(map), false, false);
 	}
 
 	private static Map<Skill, Integer> req(Skill skill, int level)
@@ -1269,10 +1290,18 @@ public enum ItemGroup
 	}
 
 	/**
-	 * Returns the highest-ranked usable item ID for the account's live levels & world status.
+	 * Returns the highest-ranked usable base item ID for the account's live levels & world status,
+	 * skipping combined/rare upgrades unless the player actually owns them.
 	 */
 	public int bestUsableTheoretical(PlayerLoadoutSnapshot snapshot)
 	{
+		for (ItemOption opt : options)
+		{
+			if (!opt.isCombinedUpgrade() && opt.isUsableBy(snapshot))
+			{
+				return opt.getItemId();
+			}
+		}
 		for (ItemOption opt : options)
 		{
 			if (opt.isUsableBy(snapshot))

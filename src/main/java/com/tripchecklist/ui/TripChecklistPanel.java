@@ -700,25 +700,38 @@ public class TripChecklistPanel extends PluginPanel
 
 		if (recName != null && !recName.isEmpty() && snap != null && snap.isLoggedIn())
 		{
-			String prefix;
-			Color recColor;
-			if (status == ItemStatus.SATISFIED)
+			boolean optionalNotOwnedInBank = status == ItemStatus.OPTIONAL_MISSING
+				&& !snap.isUltimateIronman()
+				&& !snap.getBankCounts().isEmpty()
+				&& itemEval.getInBankCount() == 0;
+
+			if (optionalNotOwnedInBank)
 			{
-				prefix = "Using: ";
-				recColor = READY_GREEN;
-			}
-			else if (itemEval.isRecommendedFromBank())
-			{
-				prefix = "Bank BiS: ";
-				recColor = BANK_BLUE;
+				JTextArea recArea = wrappingText("Not in bank (" + recName + ")", ColorScheme.LIGHT_GRAY_COLOR, 10f);
+				mid.add(recArea);
 			}
 			else
 			{
-				prefix = "BiS: ";
-				recColor = WARN_GOLD;
+				String prefix;
+				Color recColor;
+				if (status == ItemStatus.SATISFIED)
+				{
+					prefix = "Using: ";
+					recColor = READY_GREEN;
+				}
+				else if (itemEval.isRecommendedFromBank())
+				{
+					prefix = "Bank BiS: ";
+					recColor = BANK_BLUE;
+				}
+				else
+				{
+					prefix = "BiS: ";
+					recColor = WARN_GOLD;
+				}
+				JTextArea recArea = wrappingText(prefix + recName, recColor, 10f);
+				mid.add(recArea);
 			}
-			JTextArea recArea = wrappingText(prefix + recName, recColor, 10f);
-			mid.add(recArea);
 		}
 
 		StringBuilder sub = new StringBuilder();
