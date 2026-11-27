@@ -11,6 +11,7 @@ import com.tripchecklist.data.TripChecklist;
 import com.tripchecklist.logic.ChecklistEvaluator;
 import com.tripchecklist.logic.ChecklistEvaluator.BankHighlightHint;
 import com.tripchecklist.logic.ChecklistEvaluator.ChecklistEvaluation;
+import com.tripchecklist.logic.ChecklistEvaluator.ConditionCheck;
 import com.tripchecklist.logic.ChecklistEvaluator.ItemEvaluation;
 import com.tripchecklist.logic.ChecklistEvaluator.ItemStatus;
 import com.tripchecklist.logic.LoadoutCapture;
@@ -18,6 +19,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
@@ -355,5 +357,238 @@ public class ChecklistEvaluatorTest
 		boolean foundPouchAstrals = captured.getItems().stream()
 			.anyMatch(i -> i.getItemId() == ItemID.ASTRALRUNE && i.getQuantity() == 250 && i.isCheckRunePouch());
 		assertTrue("Expected Rune Pouch astral runes to be captured with checkRunePouch=true", foundPouchAstrals);
+	}
+
+	@Test
+	public void enforcesMinFreeSlotsAndRangedAmmoSlotCheck()
+	{
+		TripChecklist wcPreset = BuiltInPresets.all().stream()
+			.filter(p -> "preset-skilling-woodcutting".equals(p.getId()))
+			.findFirst()
+			.orElseThrow();
+
+		PlayerLoadoutSnapshot crowdedSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.freeInventorySlots(6)
+			.skillLevels(Collections.singletonMap(Skill.WOODCUTTING, 75))
+			.equipmentCounts(Collections.singletonMap(ItemID.DRAGON_AXE, 1))
+			.build();
+
+		ChecklistEvaluation crowdedEval = ChecklistEvaluator.evaluate(wcPreset, crowdedSnap, true);
+		assertFalse("Fewer free slots than minFreeSlots must block READY", crowdedEval.isReady());
+		assertTrue(crowdedEval.getConditions().stream()
+			.anyMatch(c -> "Free Inv Slots".equals(c.getLabel()) && !c.isSatisfied()));
+
+		PlayerLoadoutSnapshot spaciousSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.freeInventorySlots(20)
+			.skillLevels(Collections.singletonMap(Skill.WOODCUTTING, 75))
+			.equipmentCounts(Collections.singletonMap(ItemID.DRAGON_AXE, 1))
+			.build();
+		assertTrue(ChecklistEvaluator.evaluate(wcPreset, spaciousSnap, true).isReady());
+
+		TripChecklist rangedCheck = TripChecklist.builder()
+			.id("custom-ammo-test")
+			.name("Ranged Ammo Check")
+			.category(ChecklistCategory.BOSSING)
+			.checkRangedAmmo(true)
+			.items(Collections.singletonList(
+				ChecklistItem.group("Ranged Weapon", ItemGroup.RANGED_WEAPON, 1, ItemSlotScope.EQUIPMENT, false)
+			))
+			.build();
+
+		PlayerLoadoutSnapshot tbowNoArrows = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.equippedWeaponId(ItemID.TWISTED_BOW)
+			.equippedAmmoId(-1)
+			.equipmentCounts(Collections.singletonMap(ItemID.TWISTED_BOW, 1))
+			.build();
+		ChecklistEvaluation noAmmoEval = ChecklistEvaluator.evaluate(rangedCheck, tbowNoArrows, true);
+		assertFalse("Twisted bow with empty ammo slot must fail Ammo Slot check", noAmmoEval.isReady());
+		assertTrue(noAmmoEval.getConditions().stream()
+			.anyMatch(c -> "Ammo Slot".equals(c.getLabel()) && !c.isSatisfied()));
+
+		PlayerLoadoutSnapshot tbowWithArrows = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.equippedWeaponId(ItemID.TWISTED_BOW)
+			.equippedAmmoId(ItemID.DRAGON_ARROW)
+			.equipmentCounts(Collections.singletonMap(ItemID.TWISTED_BOW, 1))
+			.build();
+		assertTrue("Twisted bow with equipped arrows must pass Ammo Slot check",
+			ChecklistEvaluator.evaluate(rangedCheck, tbowWithArrows, true).isReady());
+
+		PlayerLoadoutSnapshot bowfaSelfContained = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.equippedWeaponId(ItemID.BOW_OF_FAERDHINEN_INFINITE)
+			.equippedAmmoId(-1)
+			.equipmentCounts(Collections.singletonMap(ItemID.BOW_OF_FAERDHINEN_INFINITE, 1))
+			.build();
+		ChecklistEvaluation bowfaEval = ChecklistEvaluator.evaluate(rangedCheck, bowfaSelfContained, true);
+		assertTrue("Bow of faerdhinen should pass Ammo Slot check as self-contained", bowfaEval.isReady());
+		assertTrue(bowfaEval.getConditions().stream()
+			.anyMatch(c -> "Ammo Slot".equals(c.getLabel()) && c.isSatisfied() && "Self-contained".equals(c.getCurrentValue())));
+	}
+
+	@Test
+	public void detectsCarriedEmptyOrUnchargedItemsWithoutFlaggingBankedItems()
+	{
+		TripChecklist clueChecklist = TripChecklist.builder()
+			.id("custom-charge-test")
+			.name("Charge Warning Test")
+			.category(ChecklistCategory.CLUES)
+			.items(Arrays.asList(
+				ChecklistItem.exact("Spade", ItemID.SPADE, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Amulet of Glory", ItemGroup.AMULET_OF_GLORY, 1, ItemSlotScope.ANY, true)
+			))
+			.build();
+
+		Map<Integer, Integer> inv = new HashMap<>();
+		inv.put(ItemID.SPADE, 1);
+		inv.put(ItemID.ECTOPHIAL_EMPTY, 1);
+		inv.put(ItemID.BOTTOMLESS_COMPOST_BUCKET, 1);
+		inv.put(ItemID.AMULET_OF_GLORY, 1);
+
+		PlayerLoadoutSnapshot unchargedSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.inventoryCounts(inv)
+			.equipmentCounts(Collections.singletonMap(ItemID.DRAGONFIRE_SHIELD_UNCHARGED, 1))
+			.build();
+
+		ChecklistEvaluation warnEval = ChecklistEvaluator.evaluate(clueChecklist, unchargedSnap, true);
+		assertFalse("Carried empty/uncharged items must block READY", warnEval.isReady());
+		long warningCount = warnEval.getConditions().stream()
+			.filter(c -> "Charge Warning".equals(c.getLabel()) && !c.isSatisfied())
+			.count();
+		assertEquals("Expected 4 charge warnings (Ectophial, Bottomless bucket, DFS, uncharged Glory)", 4, warningCount);
+
+		// Uncharged items in bank only + uncharged Glory on a checklist that does not request Glory -> READY
+		TripChecklist plainChecklist = TripChecklist.builder()
+			.id("custom-plain")
+			.name("Plain Spade")
+			.category(ChecklistCategory.CUSTOM)
+			.items(Collections.singletonList(
+				ChecklistItem.exact("Spade", ItemID.SPADE, 1, ItemSlotScope.INVENTORY, false)
+			))
+			.build();
+
+		Map<Integer, Integer> cleanInv = new HashMap<>();
+		cleanInv.put(ItemID.SPADE, 1);
+		cleanInv.put(ItemID.AMULET_OF_GLORY, 1);
+
+		Map<Integer, Integer> unchargedInBank = new HashMap<>();
+		unchargedInBank.put(ItemID.ECTOPHIAL_EMPTY, 1);
+		unchargedInBank.put(ItemID.DRAGONFIRE_SHIELD_UNCHARGED, 1);
+
+		PlayerLoadoutSnapshot bankOnlySnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.inventoryCounts(cleanInv)
+			.bankCounts(unchargedInBank)
+			.build();
+
+		ChecklistEvaluation cleanEval = ChecklistEvaluator.evaluate(plainChecklist, bankOnlySnap, true);
+		assertTrue("Banked uncharged items and unrelated uncharged Glory must not trigger warnings", cleanEval.isReady());
+		for (ConditionCheck cond : cleanEval.getConditions())
+		{
+			assertFalse("No Charge Warning expected", "Charge Warning".equals(cond.getLabel()));
+		}
+	}
+
+	@Test
+	public void requiresManualRemindersAndSortsMissingItemsFirst()
+	{
+		TripChecklist wtPreset = BuiltInPresets.all().stream()
+			.filter(p -> "preset-minigame-wintertodt".equals(p.getId()))
+			.findFirst()
+			.orElseThrow();
+
+		Map<Integer, Integer> wtInv = new HashMap<>();
+		wtInv.put(ItemID.KNIFE, 1);
+		wtInv.put(ItemID.HAMMER, 1);
+		wtInv.put(ItemID.TINDERBOX, 1);
+		wtInv.put(ItemID.JUG_WINE, 6);
+
+		PlayerLoadoutSnapshot wtSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.freeInventorySlots(18)
+			.skillLevels(Collections.singletonMap(Skill.WOODCUTTING, 70))
+			.equipmentCounts(Collections.singletonMap(ItemID.DRAGON_AXE, 1))
+			.inventoryCounts(wtInv)
+			.build();
+
+		ChecklistEvaluation uncheckedEval = ChecklistEvaluator.evaluate(wtPreset, wtSnap, true, Collections.emptySet());
+		assertFalse("Unchecked manual reminder must block READY", uncheckedEval.isReady());
+		assertEquals(0, uncheckedEval.getRemindersChecked());
+		assertEquals(1, uncheckedEval.getRemindersTotal());
+
+		ChecklistEvaluation checkedEval = ChecklistEvaluator.evaluate(
+			wtPreset,
+			wtSnap,
+			true,
+			Collections.singleton("Wearing 4 pieces of warm clothing")
+		);
+		assertTrue("Checking the Wintertodt warm clothing reminder must make checklist READY", checkedEval.isReady());
+		assertEquals(1, checkedEval.getRemindersChecked());
+
+		// Verify missing-first sort ordering: MISSING -> PARTIAL -> OPTIONAL_MISSING (bank) -> OPTIONAL_MISSING -> SATISFIED
+		TripChecklist sortList = TripChecklist.builder()
+			.id("custom-sort")
+			.name("Sort Order")
+			.category(ChecklistCategory.CUSTOM)
+			.items(Arrays.asList(
+				ChecklistItem.exact("Satisfied Spade", ItemID.SPADE, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.exact("Optional No Bank", ItemID.RAKE, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.exact("Optional In Bank", ItemID.CHISEL, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.exact("Partial Food", ItemID.SHARK, 4, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.exact("Missing Rope", ItemID.ROPE, 1, ItemSlotScope.INVENTORY, false)
+			))
+			.build();
+
+		Map<Integer, Integer> sortInv = new HashMap<>();
+		sortInv.put(ItemID.SPADE, 1);
+		sortInv.put(ItemID.SHARK, 2);
+
+		PlayerLoadoutSnapshot sortSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.inventoryCounts(sortInv)
+			.bankCounts(Collections.singletonMap(ItemID.CHISEL, 1))
+			.build();
+
+		List<ItemEvaluation> sorted = ChecklistEvaluator.evaluate(sortList, sortSnap, true).getItemsSortedMissingFirst();
+		assertEquals("Missing Rope", sorted.get(0).getItem().getLabel());
+		assertEquals("Partial Food", sorted.get(1).getItem().getLabel());
+		assertEquals("Optional In Bank", sorted.get(2).getItem().getLabel());
+		assertEquals("Optional No Bank", sorted.get(3).getItem().getLabel());
+		assertEquals("Satisfied Spade", sorted.get(4).getItem().getLabel());
+	}
+
+	@Test
+	public void encodesAndDecodesPerAccountBankCacheSafely()
+	{
+		Map<Integer, Integer> bank = new HashMap<>();
+		bank.put(ItemID.ABYSSAL_WHIP, 1);
+		bank.put(ItemID.SHARK, 450);
+		bank.put(ItemID.DRAGON_AXE, 0);
+		bank.put(-5, 10);
+
+		String encoded = TripChecklistPlugin.encodeBankCounts(bank);
+		Map<Integer, Integer> decoded = TripChecklistPlugin.decodeBankCounts(encoded);
+		assertEquals(2, decoded.size());
+		assertEquals(Integer.valueOf(1), decoded.get(ItemID.ABYSSAL_WHIP));
+		assertEquals(Integer.valueOf(450), decoded.get(ItemID.SHARK));
+
+		Map<Integer, Integer> resilient = TripChecklistPlugin.decodeBankCounts("bad,12:nope,:5,4151:3,995:-2");
+		assertEquals(1, resilient.size());
+		assertEquals(Integer.valueOf(3), resilient.get(4151));
+		assertTrue(TripChecklistPlugin.decodeBankCounts("").isEmpty());
+		assertTrue(TripChecklistPlugin.decodeBankCounts(null).isEmpty());
 	}
 }

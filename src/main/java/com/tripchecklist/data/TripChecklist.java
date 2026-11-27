@@ -23,10 +23,14 @@ public class TripChecklist
 	private int minPrayerPercent;
 	private int minRunEnergy;
 	private int minSpecPercent;
+	private int minFreeSlots;
+	private boolean checkRangedAmmo;
 	@Builder.Default
 	private String notes = "";
 	@Builder.Default
 	private List<ChecklistItem> items = new ArrayList<>();
+	@Builder.Default
+	private List<String> reminders = new ArrayList<>();
 
 	public TripChecklist copyAsCustom(String newId, String newName)
 	{
@@ -38,17 +42,21 @@ public class TripChecklist
 				copiedItems.add(item.toBuilder().build());
 			}
 		}
+		List<String> copiedReminders = reminders != null ? new ArrayList<>(reminders) : new ArrayList<>();
 		return TripChecklist.builder()
 			.id(newId)
 			.name(newName)
-			.category(category == ChecklistCategory.CUSTOM ? ChecklistCategory.CUSTOM : category)
+			.category(category != null ? category : ChecklistCategory.CUSTOM)
 			.builtIn(false)
 			.requiredSpellbook(requiredSpellbook != null ? requiredSpellbook : SpellbookType.ANY)
 			.minPrayerPercent(minPrayerPercent)
 			.minRunEnergy(minRunEnergy)
 			.minSpecPercent(minSpecPercent)
+			.minFreeSlots(minFreeSlots)
+			.checkRangedAmmo(checkRangedAmmo)
 			.notes(notes != null ? notes : "")
 			.items(copiedItems)
+			.reminders(copiedReminders)
 			.build();
 	}
 }

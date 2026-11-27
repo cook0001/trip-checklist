@@ -129,6 +129,18 @@ public final class ChecklistSerializer
 			}
 		}
 
+		List<String> cleanReminders = new ArrayList<>();
+		if (raw.getReminders() != null)
+		{
+			for (String r : raw.getReminders())
+			{
+				if (r != null && !r.trim().isEmpty())
+				{
+					cleanReminders.add(r.trim());
+				}
+			}
+		}
+
 		return TripChecklist.builder()
 			.id(id)
 			.name(raw.getName().trim())
@@ -138,8 +150,11 @@ public final class ChecklistSerializer
 			.minPrayerPercent(clampPercent(raw.getMinPrayerPercent()))
 			.minRunEnergy(clampPercent(raw.getMinRunEnergy()))
 			.minSpecPercent(clampPercent(raw.getMinSpecPercent()))
+			.minFreeSlots(Math.max(0, Math.min(28, raw.getMinFreeSlots())))
+			.checkRangedAmmo(raw.isCheckRangedAmmo())
 			.notes(raw.getNotes() != null ? raw.getNotes().trim() : "")
 			.items(cleanItems)
+			.reminders(cleanReminders)
 			.build();
 	}
 

@@ -17,7 +17,9 @@ import com.tripchecklist.ui.TripChecklistPanel;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,6 +32,7 @@ import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
@@ -56,13 +59,15 @@ import net.runelite.http.api.item.ItemPrice;
 
 @PluginDescriptor(
 	name = "Trip Checklist",
-	description = "Pre-trip readiness checklists with inventory, gear, rune pouch, spellbook, open-bank missing item highlights, and compact HUD",
-	tags = {"checklist", "bank", "gear", "loadout", "inventory", "farm", "birdhouse", "bossing", "slayer", "clues", "skilling", "supplies"}
+	description = "Account-aware pre-trip readiness checklists with BiS bank highlights, rune pouch, spellbook, charge warnings, and compact HUD",
+	tags = {"checklist", "bank", "gear", "loadout", "inventory", "farm", "birdhouse", "bossing", "slayer", "clues", "skilling", "minigames", "supplies"}
 )
 public class TripChecklistPlugin extends Plugin
 {
 	private static final String KEY_CUSTOM_CHECKLISTS = "customChecklistsJson";
 	private static final String KEY_ACTIVE_CHECKLIST_ID = "activeChecklistId";
+	private static final String KEY_FAVORITES = "favoriteChecklists";
+	private static final String KEY_BANK_CACHE_PREFIX = "bankCache_";
 
 	private static final Set<Integer> TRACKED_VARBITS = new HashSet<>();
 
@@ -119,7 +124,13 @@ public class TripChecklistPlugin extends Plugin
 	private TripChecklistPanel panel;
 
 	private final List<TripChecklist> customChecklists = new ArrayList<>();
+	private final Set<String> favoriteIds = new LinkedHashSet<>();
+	private final Map<String, Set<String>> checkedRemindersByChecklist = new HashMap<>();
 	private final Map<Integer, String> itemNameCache = new ConcurrentHashMap<>();
+
+	private long loadedBankAccountHash = -1L;
+	private Map<Integer, Integer> cachedBankCounts = Collections.emptyMap();
+	private String lastPersistedBankEncoded = "";
 
 	@Nullable
 	private volatile String activeChecklistId;
@@ -169,11 +180,20 @@ public class TripChecklistPlugin extends Plugin
 		}
 		overlayManager.remove(bankOverlay);
 		overlayManager.remove(hudOverlay);
-		panel = null;
+		if (panel != null)
+		{
+			panel.dispose();
+			panel = null;
+		}
 		latestSnapshot = PlayerLoadoutSnapshot.LOGGED_OUT;
 		activeEvaluation = null;
 		customChecklists.clear();
+		favoriteIds.clear();
+		checkedRemindersByChecklist.clear();
 		itemNameCache.clear();
+		cachedBankCounts = Collections.emptyMap();
+		loadedBankAccountHash = -1L;
+		lastPersistedBankEncoded = "";
 	}
 
 	@Subscribe
@@ -184,7 +204,15 @@ public class TripChecklistPlugin extends Plugin
 		{
 			clientThread.invokeLater(this::refreshSnapshotOnClientThread);
 		}
-		else if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING)
+		else if (state == GameState.LOGIN_SCREEN)
+		{
+			latestSnapshot = PlayerLoadoutSnapshot.LOGGED_OUT;
+			cachedBankCounts = Collections.emptyMap();
+			loadedBankAccountHash = -1L;
+			lastPersistedBankEncoded = "";
+			recomputeActiveEvaluation();
+		}
+		else if (state == GameState.HOPPING)
 		{
 			latestSnapshot = PlayerLoadoutSnapshot.LOGGED_OUT;
 			recomputeActiveEvaluation();
@@ -253,10 +281,91 @@ public class TripChecklistPlugin extends Plugin
 
 	public synchronized List<TripChecklist> getAllChecklists()
 	{
-		List<TripChecklist> combined = new ArrayList<>(customChecklists.size() + BuiltInPresets.all().size());
-		combined.addAll(customChecklists);
-		combined.addAll(BuiltInPresets.all());
-		return Collections.unmodifiableList(combined);
+		List<TripChecklist> all = new ArrayList<>(customChecklists.size() + BuiltInPresets.all().size());
+		all.addAll(customChecklists);
+		all.addAll(BuiltInPresets.all());
+
+		List<TripChecklist> ordered = new ArrayList<>(all.size());
+		for (TripChecklist c : all)
+		{
+			if (favoriteIds.contains(c.getId()))
+			{
+				ordered.add(c);
+			}
+		}
+		for (TripChecklist c : all)
+		{
+			if (!favoriteIds.contains(c.getId()))
+			{
+				ordered.add(c);
+			}
+		}
+		return Collections.unmodifiableList(ordered);
+	}
+
+	public synchronized boolean isFavorite(@Nullable String checklistId)
+	{
+		return checklistId != null && favoriteIds.contains(checklistId);
+	}
+
+	public synchronized void toggleFavorite(@Nullable String checklistId)
+	{
+		if (checklistId == null || checklistId.isEmpty())
+		{
+			return;
+		}
+		if (!favoriteIds.remove(checklistId))
+		{
+			favoriteIds.add(checklistId);
+		}
+		persistFavorites();
+		notifyPanel();
+	}
+
+	public synchronized void toggleReminder(String checklistId, String reminderText)
+	{
+		if (checklistId == null || reminderText == null)
+		{
+			return;
+		}
+		Set<String> checked = checkedRemindersByChecklist.computeIfAbsent(checklistId, k -> new HashSet<>());
+		if (!checked.remove(reminderText))
+		{
+			checked.add(reminderText);
+		}
+		recomputeActiveEvaluation();
+	}
+
+	public synchronized void setAllRemindersChecked(String checklistId, boolean checked)
+	{
+		if (checklistId == null)
+		{
+			return;
+		}
+		TripChecklist checklist = findChecklistById(checklistId);
+		if (checklist == null)
+		{
+			return;
+		}
+		if (!checked)
+		{
+			checkedRemindersByChecklist.remove(checklistId);
+		}
+		else
+		{
+			Set<String> set = checkedRemindersByChecklist.computeIfAbsent(checklistId, k -> new HashSet<>());
+			if (checklist.getReminders() != null)
+			{
+				for (String rem : checklist.getReminders())
+				{
+					if (rem != null && !rem.trim().isEmpty())
+					{
+						set.add(rem.trim());
+					}
+				}
+			}
+		}
+		recomputeActiveEvaluation();
 	}
 
 	@Nullable
@@ -349,7 +458,10 @@ public class TripChecklistPlugin extends Plugin
 		{
 			return;
 		}
+		favoriteIds.remove(id);
+		checkedRemindersByChecklist.remove(id);
 		persistCustomChecklists();
+		persistFavorites();
 		if (id.equals(activeChecklistId))
 		{
 			activeChecklistId = null;
@@ -374,12 +486,11 @@ public class TripChecklistPlugin extends Plugin
 	{
 		clientThread.invokeLater(() ->
 		{
-			PlayerLoadoutSnapshot snapshot = PlayerLoadoutSnapshot.fromClient(client, itemManager);
-			latestSnapshot = snapshot;
+			refreshSnapshotOnClientThread();
 			TripChecklist captured = LoadoutCapture.capture(
 				name,
 				category,
-				snapshot,
+				latestSnapshot,
 				config.collapseSmartGroupsOnCapture(),
 				this::resolveItemNameOnClientThread
 			);
@@ -423,7 +534,40 @@ public class TripChecklistPlugin extends Plugin
 
 	private void refreshSnapshotOnClientThread()
 	{
-		latestSnapshot = PlayerLoadoutSnapshot.fromClient(client, itemManager);
+		if (client.getGameState() != GameState.LOGGED_IN)
+		{
+			latestSnapshot = PlayerLoadoutSnapshot.LOGGED_OUT;
+			recomputeActiveEvaluation();
+			return;
+		}
+
+		long accountHash = client.getAccountHash();
+		if (accountHash != -1L && accountHash != loadedBankAccountHash)
+		{
+			loadedBankAccountHash = accountHash;
+			String bankKey = KEY_BANK_CACHE_PREFIX + Long.toUnsignedString(accountHash);
+			String encoded = configManager.getConfiguration(TripChecklistConfig.GROUP, bankKey);
+			cachedBankCounts = decodeBankCounts(encoded);
+			lastPersistedBankEncoded = encoded != null ? encoded : "";
+		}
+
+		PlayerLoadoutSnapshot snapshot = PlayerLoadoutSnapshot.fromClient(client, itemManager, cachedBankCounts);
+		latestSnapshot = snapshot;
+
+		ItemContainer liveBankContainer = client.getItemContainer(InventoryID.BANK);
+		if (liveBankContainer != null && liveBankContainer.getItems() != null && liveBankContainer.getItems().length > 0
+			&& !snapshot.isUltimateIronman() && accountHash != -1L)
+		{
+			cachedBankCounts = snapshot.getBankCounts();
+			String encodedNow = encodeBankCounts(cachedBankCounts);
+			if (!encodedNow.equals(lastPersistedBankEncoded))
+			{
+				lastPersistedBankEncoded = encodedNow;
+				String bankKey = KEY_BANK_CACHE_PREFIX + Long.toUnsignedString(accountHash);
+				configManager.setConfiguration(TripChecklistConfig.GROUP, bankKey, encodedNow);
+			}
+		}
+
 		recomputeActiveEvaluation();
 	}
 
@@ -436,7 +580,19 @@ public class TripChecklistPlugin extends Plugin
 			notifyPanel();
 			return;
 		}
-		ChecklistEvaluation evaluated = ChecklistEvaluator.evaluate(active, latestSnapshot, config.highlightBestOwnedOnly());
+		Set<String> checked;
+		synchronized (this)
+		{
+			Set<String> stored = checkedRemindersByChecklist.get(active.getId());
+			checked = stored != null ? new HashSet<>(stored) : Collections.emptySet();
+		}
+
+		ChecklistEvaluation evaluated = ChecklistEvaluator.evaluate(
+			active,
+			latestSnapshot,
+			config.highlightBestOwnedOnly(),
+			checked
+		);
 		activeEvaluation = evaluated;
 
 		List<Integer> uncachedIds = new ArrayList<>();
@@ -477,6 +633,20 @@ public class TripChecklistPlugin extends Plugin
 		String savedJson = configManager.getConfiguration(TripChecklistConfig.GROUP, KEY_CUSTOM_CHECKLISTS);
 		customChecklists.addAll(serializer.deserializeCustomList(savedJson));
 
+		favoriteIds.clear();
+		String savedFavs = configManager.getConfiguration(TripChecklistConfig.GROUP, KEY_FAVORITES);
+		if (savedFavs != null && !savedFavs.isEmpty())
+		{
+			for (String token : savedFavs.split(","))
+			{
+				String trimmed = token.trim();
+				if (!trimmed.isEmpty())
+				{
+					favoriteIds.add(trimmed);
+				}
+			}
+		}
+
 		String savedActiveId = configManager.getConfiguration(TripChecklistConfig.GROUP, KEY_ACTIVE_CHECKLIST_ID);
 		activeChecklistId = findChecklistById(savedActiveId) != null ? savedActiveId : null;
 	}
@@ -485,5 +655,66 @@ public class TripChecklistPlugin extends Plugin
 	{
 		String json = serializer.serializeCustomList(customChecklists);
 		configManager.setConfiguration(TripChecklistConfig.GROUP, KEY_CUSTOM_CHECKLISTS, json);
+	}
+
+	private void persistFavorites()
+	{
+		configManager.setConfiguration(TripChecklistConfig.GROUP, KEY_FAVORITES, String.join(",", favoriteIds));
+	}
+
+	public static String encodeBankCounts(Map<Integer, Integer> counts)
+	{
+		if (counts == null || counts.isEmpty())
+		{
+			return "";
+		}
+		List<Integer> sortedIds = new ArrayList<>(counts.keySet());
+		Collections.sort(sortedIds);
+		StringBuilder sb = new StringBuilder(sortedIds.size() * 10);
+		for (int id : sortedIds)
+		{
+			int qty = counts.getOrDefault(id, 0);
+			if (id <= 0 || qty <= 0)
+			{
+				continue;
+			}
+			if (sb.length() > 0)
+			{
+				sb.append(',');
+			}
+			sb.append(id).append(':').append(qty);
+		}
+		return sb.toString();
+	}
+
+	public static Map<Integer, Integer> decodeBankCounts(@Nullable String encoded)
+	{
+		if (encoded == null || encoded.trim().isEmpty())
+		{
+			return Collections.emptyMap();
+		}
+		Map<Integer, Integer> map = new HashMap<>();
+		for (String entry : encoded.split(","))
+		{
+			int sep = entry.indexOf(':');
+			if (sep <= 0 || sep >= entry.length() - 1)
+			{
+				continue;
+			}
+			try
+			{
+				int id = Integer.parseInt(entry.substring(0, sep));
+				int qty = Integer.parseInt(entry.substring(sep + 1));
+				if (id > 0 && qty > 0)
+				{
+					map.put(id, qty);
+				}
+			}
+			catch (NumberFormatException ignored)
+			{
+				// Skip malformed entry
+			}
+		}
+		return map.isEmpty() ? Collections.emptyMap() : Collections.unmodifiableMap(map);
 	}
 }

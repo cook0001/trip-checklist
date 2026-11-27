@@ -1,12 +1,15 @@
 package com.tripchecklist;
 
 import com.tripchecklist.data.BuiltInPresets;
+import com.tripchecklist.data.ChecklistCategory;
 import com.tripchecklist.data.ChecklistItem;
 import com.tripchecklist.data.ItemGroup;
+import com.tripchecklist.data.PlayerLoadoutSnapshot;
 import com.tripchecklist.data.TripChecklist;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,9 +28,10 @@ public class BuiltInPresetsTest
 	public void everyPresetHasUniqueIdAndValidItems()
 	{
 		List<TripChecklist> presets = BuiltInPresets.all();
-		assertTrue("Expected at least 15 curated built-in presets", presets.size() >= 15);
+		assertTrue("Expected at least 24 curated built-in presets", presets.size() >= 24);
 
 		Set<String> ids = new HashSet<>();
+		Set<ChecklistCategory> coveredCategories = EnumSet.noneOf(ChecklistCategory.class);
 		for (TripChecklist preset : presets)
 		{
 			assertNotNull(preset.getId());
@@ -36,9 +40,21 @@ public class BuiltInPresetsTest
 			assertNotNull(preset.getName());
 			assertFalse(preset.getName().trim().isEmpty());
 			assertNotNull(preset.getCategory());
+			coveredCategories.add(preset.getCategory());
 			assertNotNull(preset.getRequiredSpellbook());
+			assertTrue("minFreeSlots out of range on " + preset.getId(),
+				preset.getMinFreeSlots() >= 0 && preset.getMinFreeSlots() <= PlayerLoadoutSnapshot.INVENTORY_CAPACITY);
 			assertNotNull(preset.getItems());
 			assertFalse("Preset must contain items: " + preset.getId(), preset.getItems().isEmpty());
+
+			if (preset.getReminders() != null)
+			{
+				for (String reminder : preset.getReminders())
+				{
+					assertNotNull(reminder);
+					assertFalse("Blank reminder on " + preset.getId(), reminder.trim().isEmpty());
+				}
+			}
 
 			for (ChecklistItem item : preset.getItems())
 			{
@@ -51,6 +67,14 @@ public class BuiltInPresetsTest
 				{
 					assertNotNull("Unknown ItemGroup on " + item.getLabel(), item.resolveGroup());
 				}
+			}
+		}
+
+		for (ChecklistCategory cat : ChecklistCategory.values())
+		{
+			if (cat != ChecklistCategory.CUSTOM)
+			{
+				assertTrue("Expected built-in presets for category " + cat, coveredCategories.contains(cat));
 			}
 		}
 	}

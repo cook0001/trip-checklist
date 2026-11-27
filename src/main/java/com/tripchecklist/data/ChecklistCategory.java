@@ -10,6 +10,7 @@ public enum ChecklistCategory
 	SLAYER("Slayer"),
 	CLUES("Clues"),
 	SKILLING("Skilling"),
+	MINIGAMES("Minigames"),
 	CUSTOM("Custom");
 
 	private final String displayName;

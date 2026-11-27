@@ -752,6 +752,125 @@ public enum ItemGroup
 			p2p(ItemID.GRACEFUL_LEGS_WYRM), p2p(ItemID.GRACEFUL_GLOVES_WYRM), p2p(ItemID.GRACEFUL_BOOTS_WYRM)
 		)
 	),
+	TREE_SAPLINGS(
+		"Tree / Fruit Tree Saplings (Best Usable)",
+		ItemID.PLANTPOT_YEW_SAPLING,
+		options(
+			p2p(ItemID.PLANTPOT_DRAGONFRUIT_SAPLING, Skill.FARMING, 81),
+			p2p(ItemID.PLANTPOT_MAGIC_TREE_SAPLING, Skill.FARMING, 75),
+			p2p(ItemID.PLANTPOT_PALM_SAPLING, Skill.FARMING, 68),
+			p2p(ItemID.PLANTPOT_YEW_SAPLING, Skill.FARMING, 60),
+			p2p(ItemID.PLANTPOT_PAPAYA_SAPLING, Skill.FARMING, 57),
+			p2p(ItemID.PLANTPOT_MAHOGANY_SAPLING, Skill.FARMING, 55),
+			p2p(ItemID.PLANTPOT_PINEAPPLE_SAPLING, Skill.FARMING, 51),
+			p2p(ItemID.PLANTPOT_MAPLE_SAPLING, Skill.FARMING, 45),
+			p2p(ItemID.PLANTPOT_CURRY_SAPLING, Skill.FARMING, 42),
+			p2p(ItemID.PLANTPOT_ORANGE_SAPLING, Skill.FARMING, 39),
+			p2p(ItemID.PLANTPOT_TEAK_SAPLING, Skill.FARMING, 35),
+			p2p(ItemID.PLANTPOT_BANANA_SAPLING, Skill.FARMING, 33),
+			p2p(ItemID.PLANTPOT_WILLOW_SAPLING, Skill.FARMING, 30),
+			p2p(ItemID.PLANTPOT_APPLE_SAPLING, Skill.FARMING, 27),
+			p2p(ItemID.PLANTPOT_OAK_SAPLING, Skill.FARMING, 15)
+		)
+	),
+	ABYSSAL_LANTERN(
+		"Abyssal Lantern",
+		ItemID.ABYSSAL_LANTERN_REDWOOD,
+		options(
+			p2p(ItemID.ABYSSAL_LANTERN_REDWOOD), p2p(ItemID.ABYSSAL_LANTERN_MAGIC),
+			p2p(ItemID.ABYSSAL_LANTERN_BLISTERWOOD), p2p(ItemID.ABYSSAL_LANTERN_YEW),
+			p2p(ItemID.ABYSSAL_LANTERN_MAPLE), p2p(ItemID.ABYSSAL_LANTERN_WILLOW),
+			p2p(ItemID.ABYSSAL_LANTERN_OAK), p2p(ItemID.ABYSSAL_LANTERN_NORMAL),
+			p2p(ItemID.ABYSSAL_LANTERN_NORMAL_BLUE), p2p(ItemID.ABYSSAL_LANTERN_NORMAL_RED),
+			p2p(ItemID.ABYSSAL_LANTERN_NORMAL_WHITE), p2p(ItemID.ABYSSAL_LANTERN_NORMAL_PURPLE),
+			p2p(ItemID.ABYSSAL_LANTERN_NORMAL_GREEN), p2p(ItemID.ABYSSAL_LANTERN)
+		)
+	),
+	HAMMER_TOOL(
+		"Hammer (Normal / Imcando / Hallowed)",
+		ItemID.HAMMER,
+		options(
+			p2pUpgrade(ItemID.IMCANDO_HAMMER_OFFHAND),
+			p2pUpgrade(ItemID.IMCANDO_HAMMER),
+			p2pUpgrade(ItemID.HALLOWED_HAMMER),
+			f2p(ItemID.HAMMER)
+		)
+	),
+	SAW_TOOL(
+		"Saw (Normal or Amy's Saw)",
+		ItemID.POH_SAW,
+		options(p2pUpgrade(ItemID.WEARABLE_SAW), p2p(ItemID.POH_SAW))
+	),
+	PLANKS(
+		"Planks (Best Usable Tier)",
+		ItemID.PLANK_TEAK,
+		options(
+			p2p(ItemID.PLANK_MAHOGANY, Skill.CONSTRUCTION, 70),
+			p2p(ItemID.PLANK_TEAK, Skill.CONSTRUCTION, 50),
+			p2p(ItemID.PLANK_OAK, Skill.CONSTRUCTION, 20),
+			f2p(ItemID.WOODPLANK)
+		)
+	),
+	CARPENTER_OUTFIT(
+		"Carpenter's Outfit",
+		ItemID.CONSTRUCTION_SHIRT,
+		options(
+			p2p(ItemID.CONSTRUCTION_HAT), p2p(ItemID.CONSTRUCTION_SHIRT),
+			p2p(ItemID.CONSTRUCTION_TROUSERS), p2p(ItemID.CONSTRUCTION_BOOTS)
+		)
+	),
+	MORYTANIA_LEGS(
+		"Morytania Legs",
+		ItemID.MORYTANIA_LEGS_HARD,
+		options(
+			p2p(ItemID.MORYTANIA_LEGS_ELITE), p2p(ItemID.MORYTANIA_LEGS_HARD),
+			p2p(ItemID.MORYTANIA_LEGS_MEDIUM), p2p(ItemID.MORYTANIA_LEGS_EASY)
+		)
+	),
+	STRANGE_OLD_LOCKPICK(
+		"Strange Old Lockpick",
+		ItemID.STRANGE_OLD_LOCKPICK_FULL,
+		options(p2p(ItemID.STRANGE_OLD_LOCKPICK_FULL), p2p(ItemID.STRANGE_OLD_LOCKPICK))
+	),
+	TINDERBOX_OR_TORCH(
+		"Tinderbox / Bruma Torch",
+		ItemID.TINDERBOX,
+		options(p2pUpgrade(ItemID.WINT_TORCH), f2p(ItemID.TINDERBOX))
+	),
+	PYROMANCER_OUTFIT(
+		"Pyromancer Outfit",
+		ItemID.PYROMANCER_TOP,
+		options(
+			p2p(ItemID.PYROMANCER_HOOD), p2p(ItemID.PYROMANCER_TOP),
+			p2p(ItemID.PYROMANCER_BOTTOM), p2p(ItemID.PYROMANCER_BOOTS),
+			p2p(ItemID.PYROMANCER_GLOVES)
+		)
+	),
+	WINTERTODT_FOOD(
+		"Food (Wine / Cake / Brews / Fish)",
+		ItemID.CAKE,
+		options(
+			p2p(ItemID._4DOSEPOTIONOFSARADOMIN), p2p(ItemID._3DOSEPOTIONOFSARADOMIN),
+			p2p(ItemID._2DOSEPOTIONOFSARADOMIN), p2p(ItemID._1DOSEPOTIONOFSARADOMIN),
+			p2p(ItemID.SHARK), p2p(ItemID.TBWT_COOKED_KARAMBWAN), p2p(ItemID.MONKFISH),
+			f2p(ItemID.JUG_WINE), f2p(ItemID.CAKE), f2p(ItemID.SWORDFISH), f2p(ItemID.LOBSTER),
+			f2p(ItemID.TUNA), f2p(ItemID.SALMON), f2p(ItemID.TROUT)
+		)
+	),
+	ICE_GLOVES_OR_SMITHS(
+		"Ice Gloves / Smiths Gloves (i)",
+		ItemID.ICE_GLOVES,
+		options(p2pUpgrade(ItemID.SMITHING_UNIFORM_GLOVES_ICE), p2p(ItemID.ICE_GLOVES))
+	),
+	WATERING_CAN(
+		"Watering Cans (or Gricoller's Can)",
+		ItemID.WATERING_CAN_8,
+		options(
+			p2pUpgradeUnlimited(ItemID.ZEAH_WATERINGCAN),
+			p2p(ItemID.WATERING_CAN_8), p2p(ItemID.WATERING_CAN_7), p2p(ItemID.WATERING_CAN_6), p2p(ItemID.WATERING_CAN_5),
+			p2p(ItemID.WATERING_CAN_4), p2p(ItemID.WATERING_CAN_3), p2p(ItemID.WATERING_CAN_2), p2p(ItemID.WATERING_CAN_1)
+		)
+	),
 	DRAGONFIRE_SHIELD(
 		"Dragonfire Protection Shield",
 		ItemID.DRAGONFIRE_SHIELD,
@@ -1338,7 +1457,7 @@ public enum ItemGroup
 			// Skip composite umbrella groups, outfits, and combat armor ladders when reverse-mapping captures
 			// so user loadout snapshots keep exact gear pieces while smart-grouping supplies and tools.
 			if (group == COMBAT_BOOST || group == EMERGENCY_TELEPORT || group == SPEC_WEAPON
-				|| group == FISHING_TOOL || group == HUNTER_TOOL
+				|| group == FISHING_TOOL || group == HUNTER_TOOL || group == WINTERTODT_FOOD
 				|| group.name().endsWith("_OUTFIT") || group == RAIMENTS_OF_THE_EYE
 				|| group.name().startsWith("MELEE_") || group.name().startsWith("RANGED_") || group.name().startsWith("MAGIC_"))
 			{

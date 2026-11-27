@@ -8,9 +8,11 @@ import com.tripchecklist.data.SpellbookType;
 import com.tripchecklist.data.TripChecklist;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import lombok.Value;
 
@@ -57,6 +59,13 @@ public final class ChecklistEvaluator
 	}
 
 	@Value
+	public static class ReminderCheck
+	{
+		String text;
+		boolean checked;
+	}
+
+	@Value
 	public static class BankHighlightHint
 	{
 		String label;
@@ -74,8 +83,11 @@ public final class ChecklistEvaluator
 		int requiredTotal;
 		int conditionsSatisfied;
 		int conditionsTotal;
+		int remindersChecked;
+		int remindersTotal;
 		List<ItemEvaluation> items;
 		List<ConditionCheck> conditions;
+		List<ReminderCheck> reminders;
 		Map<Integer, BankHighlightHint> bankHighlightsByItemId;
 
 		@Nullable
@@ -86,7 +98,16 @@ public final class ChecklistEvaluator
 
 		public int getMissingRequiredTotal()
 		{
-			return (requiredTotal - requiredSatisfied) + (conditionsTotal - conditionsSatisfied);
+			return (requiredTotal - requiredSatisfied)
+				+ (conditionsTotal - conditionsSatisfied)
+				+ (remindersTotal - remindersChecked);
+		}
+
+		public List<ItemEvaluation> getItemsSortedMissingFirst()
+		{
+			List<ItemEvaluation> sorted = new ArrayList<>(items);
+			sorted.sort(Comparator.comparingInt(ChecklistEvaluator::displayOrderRank));
+			return sorted;
 		}
 	}
 
@@ -96,14 +117,24 @@ public final class ChecklistEvaluator
 
 	public static ChecklistEvaluation evaluate(TripChecklist checklist, PlayerLoadoutSnapshot snapshot)
 	{
-		return evaluate(checklist, snapshot, true);
+		return evaluate(checklist, snapshot, true, Collections.emptySet());
 	}
 
 	public static ChecklistEvaluation evaluate(TripChecklist checklist, PlayerLoadoutSnapshot snapshot, boolean highlightBestOwnedOnly)
 	{
+		return evaluate(checklist, snapshot, highlightBestOwnedOnly, Collections.emptySet());
+	}
+
+	public static ChecklistEvaluation evaluate(
+		TripChecklist checklist,
+		PlayerLoadoutSnapshot snapshot,
+		boolean highlightBestOwnedOnly,
+		@Nullable Set<String> checkedReminders)
+	{
 		List<ChecklistItem> sourceItems = checklist.getItems() != null ? checklist.getItems() : Collections.emptyList();
 		List<ItemEvaluation> itemEvals = new ArrayList<>(sourceItems.size());
-		List<ConditionCheck> conditions = new ArrayList<>(4);
+		List<ConditionCheck> conditions = new ArrayList<>(8);
+		List<ReminderCheck> reminderChecks = new ArrayList<>();
 		Map<Integer, BankHighlightHint> bankHighlights = new HashMap<>();
 
 		int reqTotal = 0;
@@ -204,7 +235,7 @@ public final class ChecklistEvaluator
 			{
 				int missingQty = eval.getMissingCount();
 				BankHighlightHint hint = new BankHighlightHint(item.getLabel(), missingQty, item.isOptional());
-				java.util.Set<Integer> excludeWorn = (item.getScope() == ItemSlotScope.EQUIPMENT && requiredQty > 1)
+				Set<Integer> excludeWorn = (item.getScope() == ItemSlotScope.EQUIPMENT && requiredQty > 1)
 					? snapshot.getEquipmentCounts().keySet()
 					: null;
 				Iterable<Integer> targetIds = group != null
@@ -268,6 +299,61 @@ public final class ChecklistEvaluator
 			));
 		}
 
+		if (checklist.getMinFreeSlots() > 0)
+		{
+			boolean sat = snapshot.isLoggedIn() && snapshot.getFreeInventorySlots() >= checklist.getMinFreeSlots();
+			conditions.add(new ConditionCheck(
+				"Free Inv Slots",
+				snapshot.isLoggedIn() ? snapshot.getFreeInventorySlots() + " free" : "Logged out",
+				">= " + checklist.getMinFreeSlots(),
+				sat
+			));
+		}
+
+		if (checklist.isCheckRangedAmmo())
+		{
+			if (!snapshot.isLoggedIn())
+			{
+				conditions.add(new ConditionCheck("Ammo Slot", "Logged out", "Equipped", false));
+			}
+			else if (!UnchargedItemDetector.needsAmmoSlot(snapshot.getEquippedWeaponId()))
+			{
+				conditions.add(new ConditionCheck("Ammo Slot", "Self-contained", "OK", true));
+			}
+			else
+			{
+				boolean sat = snapshot.getEquippedAmmoId() > 0;
+				conditions.add(new ConditionCheck(
+					"Ammo Slot",
+					sat ? "Equipped" : "Empty",
+					"Arrows / Bolts",
+					sat
+				));
+			}
+		}
+
+		if (snapshot.isLoggedIn())
+		{
+			for (String warning : UnchargedItemDetector.detectCarriedWarnings(checklist, snapshot))
+			{
+				conditions.add(new ConditionCheck("Charge Warning", warning, "Recharge / Refill", false));
+			}
+		}
+
+		if (checklist.getReminders() != null)
+		{
+			for (String reminder : checklist.getReminders())
+			{
+				if (reminder == null || reminder.trim().isEmpty())
+				{
+					continue;
+				}
+				String clean = reminder.trim();
+				boolean isChecked = checkedReminders != null && checkedReminders.contains(clean);
+				reminderChecks.add(new ReminderCheck(clean, isChecked));
+			}
+		}
+
 		int condTotal = conditions.size();
 		int condSat = 0;
 		for (ConditionCheck cond : conditions)
@@ -278,7 +364,17 @@ public final class ChecklistEvaluator
 			}
 		}
 
-		boolean ready = snapshot.isLoggedIn() && reqSat == reqTotal && condSat == condTotal;
+		int remTotal = reminderChecks.size();
+		int remChecked = 0;
+		for (ReminderCheck rem : reminderChecks)
+		{
+			if (rem.isChecked())
+			{
+				remChecked++;
+			}
+		}
+
+		boolean ready = snapshot.isLoggedIn() && reqSat == reqTotal && condSat == condTotal && remChecked == remTotal;
 		return new ChecklistEvaluation(
 			checklist,
 			snapshot.isLoggedIn(),
@@ -287,10 +383,29 @@ public final class ChecklistEvaluator
 			reqTotal,
 			condSat,
 			condTotal,
+			remChecked,
+			remTotal,
 			Collections.unmodifiableList(itemEvals),
 			Collections.unmodifiableList(conditions),
+			Collections.unmodifiableList(reminderChecks),
 			Collections.unmodifiableMap(bankHighlights)
 		);
+	}
+
+	private static int displayOrderRank(ItemEvaluation eval)
+	{
+		switch (eval.getStatus())
+		{
+			case MISSING:
+				return 0;
+			case PARTIAL:
+				return 1;
+			case OPTIONAL_MISSING:
+				return eval.isRecommendedFromBank() ? 2 : 3;
+			case SATISFIED:
+			default:
+				return 4;
+		}
 	}
 
 	private static int bestCarriedId(ChecklistItem item, ItemGroup group, PlayerLoadoutSnapshot snapshot)

@@ -8,6 +8,7 @@ import net.runelite.api.gameval.ItemID;
 public final class BuiltInPresets
 {
 	private static final List<TripChecklist> PRESETS = Collections.unmodifiableList(Arrays.asList(
+		// Farm Runs (3)
 		TripChecklist.builder()
 			.id("preset-herb-run")
 			.name("Herb Run")
@@ -15,6 +16,7 @@ public final class BuiltInPresets
 			.builtIn(true)
 			.requiredSpellbook(SpellbookType.ANY)
 			.minRunEnergy(60)
+			.minFreeSlots(6)
 			.notes("8-patch herb run. Auto-selects your best usable compost and herb seeds plus optional Farmer's or Graceful outfit and patch teleports.")
 			.items(Arrays.asList(
 				ChecklistItem.exact("Spade", ItemID.SPADE, 1, ItemSlotScope.INVENTORY, false),
@@ -35,18 +37,42 @@ public final class BuiltInPresets
 			.build(),
 
 		TripChecklist.builder()
+			.id("preset-tree-run")
+			.name("Tree & Fruit Tree Run")
+			.category(ChecklistCategory.FARM_RUNS)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.STANDARD)
+			.minRunEnergy(60)
+			.minFreeSlots(4)
+			.notes("Wood & fruit tree run. Bring saplings, coins (200 gp per farmer cut), compost or farmer payment, and city/spirit tree teleports.")
+			.items(Arrays.asList(
+				ChecklistItem.exact("Spade", ItemID.SPADE, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.exact("Rake", ItemID.RAKE, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Tree / Fruit Saplings", ItemGroup.TREE_SAPLINGS, 5, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.exact("Coins (Farmer tree cutting)", ItemID.COINS, 2000, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Compost (Bottomless or Buckets)", ItemGroup.COMPOST, 5, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Farmer's Outfit (4 pcs)", ItemGroup.FARMERS_OUTFIT, 4, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Graceful Outfit (6 pcs)", ItemGroup.GRACEFUL_OUTFIT, 6, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.rune("Law Runes", ItemID.LAWRUNE, 10, true),
+				ChecklistItem.group("Rune Pouch", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Ring of Dueling", ItemGroup.RING_OF_DUELING, 1, ItemSlotScope.ANY, true)
+			))
+			.build(),
+
+		TripChecklist.builder()
 			.id("preset-birdhouse-run")
 			.name("Birdhouse Run (Fossil Island)")
 			.category(ChecklistCategory.FARM_RUNS)
 			.builtIn(true)
 			.requiredSpellbook(SpellbookType.ANY)
 			.minRunEnergy(50)
+			.minFreeSlots(8)
 			.notes("4 birdhouses on Fossil Island. Recommends the highest birdhouse/log tier unlocked for your Hunter & Crafting levels.")
 			.items(Arrays.asList(
 				ChecklistItem.group("Digsite Pendant", ItemGroup.DIGSITE_PENDANT, 1, ItemSlotScope.ANY, false),
 				ChecklistItem.group("Logs or Built Birdhouses", ItemGroup.BIRDHOUSE_MATERIALS, 4, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.group("Hop Seeds (40 total)", ItemGroup.HOP_SEEDS, 40, ItemSlotScope.INVENTORY, false),
-				ChecklistItem.exact("Hammer", ItemID.HAMMER, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Hammer", ItemGroup.HAMMER_TOOL, 1, ItemSlotScope.ANY, false),
 				ChecklistItem.exact("Chisel", ItemID.CHISEL, 1, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.exact("Clockwork (if starting fresh)", ItemID.POH_CLOCKWORK_MECHANISM, 4, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.group("Graceful Outfit (6 pcs)", ItemGroup.GRACEFUL_OUTFIT, 6, ItemSlotScope.EQUIPMENT, true),
@@ -54,6 +80,7 @@ public final class BuiltInPresets
 			))
 			.build(),
 
+		// Slayer (2)
 		TripChecklist.builder()
 			.id("preset-slayer-general")
 			.name("Slayer Task (Melee)")
@@ -122,6 +149,7 @@ public final class BuiltInPresets
 			))
 			.build(),
 
+		// Bossing (5)
 		TripChecklist.builder()
 			.id("preset-bossing-general")
 			.name("Bossing — Melee")
@@ -164,7 +192,8 @@ public final class BuiltInPresets
 			.minPrayerPercent(95)
 			.minRunEnergy(80)
 			.minSpecPercent(100)
-			.notes("Account-aware Ranged PvM loadout recommending your highest usable owned Ranged gear plus Bastion/Ranging supplies.")
+			.checkRangedAmmo(true)
+			.notes("Account-aware Ranged PvM loadout with automatic Ammo Slot check (skips self-contained Blowpipe / Bowfa / Crystal Bow).")
 			.items(Arrays.asList(
 				ChecklistItem.group("Ranged Helm", ItemGroup.RANGED_HEAD, 1, ItemSlotScope.EQUIPMENT, true),
 				ChecklistItem.group("Ranged Weapon", ItemGroup.RANGED_WEAPON, 1, ItemSlotScope.EQUIPMENT, false),
@@ -238,12 +267,36 @@ public final class BuiltInPresets
 			.build(),
 
 		TripChecklist.builder()
+			.id("preset-bossing-barrows")
+			.name("Barrows Run")
+			.category(ChecklistCategory.BOSSING)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minPrayerPercent(90)
+			.minRunEnergy(70)
+			.notes("Spade, Magic weapon (plus optional Ranged switch for Ahrim), prayer potions, food, and optional Strange Old Lockpick & Morytania Legs.")
+			.items(Arrays.asList(
+				ChecklistItem.exact("Spade", ItemID.SPADE, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Magic Weapon", ItemGroup.MAGIC_WEAPON, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Ranged Weapon (for Ahrim)", ItemGroup.RANGED_WEAPON, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Prayer / Restore Potions", ItemGroup.PRAYER_POTION, 2, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Hard Food", ItemGroup.HARD_FOOD, 6, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Emergency Teleport", ItemGroup.EMERGENCY_TELEPORT, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.exact("Barrows Teleport", ItemID.TELETAB_BARROWS, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Strange Old Lockpick", ItemGroup.STRANGE_OLD_LOCKPICK, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Morytania Legs (50% extra runes)", ItemGroup.MORYTANIA_LEGS, 1, ItemSlotScope.ANY, true)
+			))
+			.build(),
+
+		// Clues (1)
+		TripChecklist.builder()
 			.id("preset-clue-hunting")
 			.name("Clue Scroll Hunting")
 			.category(ChecklistCategory.CLUES)
 			.builtIn(true)
 			.requiredSpellbook(SpellbookType.STANDARD)
 			.minRunEnergy(70)
+			.minFreeSlots(6)
 			.notes("Spade, Standard Spellbook, clue teleport jewelry, optional Graceful outfit, fairy staff, weapon for wizards, and law runes.")
 			.items(Arrays.asList(
 				ChecklistItem.exact("Spade", ItemID.SPADE, 1, ItemSlotScope.INVENTORY, false),
@@ -263,13 +316,15 @@ public final class BuiltInPresets
 			))
 			.build(),
 
+		// Skilling (6)
 		TripChecklist.builder()
 			.id("preset-skilling-woodcutting")
 			.name("Woodcutting / Forestry Trip")
 			.category(ChecklistCategory.SKILLING)
 			.builtIn(true)
 			.requiredSpellbook(SpellbookType.ANY)
-			.notes("All 1H & 2H felling axes plus optional Lumberjack/Forestry outfit, Forestry Kit/Basket, Log Basket, Knife (fletching), Tinderbox (bonfires), and Strung Rabbit Foot.")
+			.minFreeSlots(12)
+			.notes("All 1H & 2H felling axes plus optional Lumberjack/Forestry outfit, Forestry Kit/Basket, Log Basket, Knife, Tinderbox, and Strung Rabbit Foot.")
 			.items(Arrays.asList(
 				ChecklistItem.group("Axe (1H or 2H Felling)", ItemGroup.AXE, 1, ItemSlotScope.ANY, false),
 				ChecklistItem.group("Lumberjack / Forestry Outfit (4 pcs)", ItemGroup.LUMBERJACK_OUTFIT, 4, ItemSlotScope.EQUIPMENT, true),
@@ -288,7 +343,8 @@ public final class BuiltInPresets
 			.category(ChecklistCategory.SKILLING)
 			.builtIn(true)
 			.requiredSpellbook(SpellbookType.ANY)
-			.notes("Best usable Pickaxe plus optional Prospector/Varrock Armour outfit, Celestial Ring, Charged Glory (extra gems), Gem Bag, and Coal Bag.")
+			.minFreeSlots(12)
+			.notes("Best usable Pickaxe plus optional Prospector/Varrock Armour outfit, Celestial Ring, Charged Glory, Gem Bag, and Coal Bag.")
 			.items(Arrays.asList(
 				ChecklistItem.group("Pickaxe (Best Usable)", ItemGroup.PICKAXE, 1, ItemSlotScope.ANY, false),
 				ChecklistItem.group("Prospector / Varrock Outfit (4 pcs)", ItemGroup.PROSPECTOR_OUTFIT, 4, ItemSlotScope.EQUIPMENT, true),
@@ -306,6 +362,7 @@ public final class BuiltInPresets
 			.category(ChecklistCategory.SKILLING)
 			.builtIn(true)
 			.requiredSpellbook(SpellbookType.ANY)
+			.minFreeSlots(12)
 			.notes("Matches Harpoons, Rods, Nets, Pots, and Karambwan Vessels plus optional Angler/Spirit Angler outfit, Fish Barrel/Sack Barrel, Tackle Box, Rada's Blessing, and Knife.")
 			.items(Arrays.asList(
 				ChecklistItem.group("Fishing Tool (Harpoon / Rod / Net / Pot)", ItemGroup.FISHING_TOOL, 1, ItemSlotScope.ANY, false),
@@ -369,6 +426,149 @@ public final class BuiltInPresets
 				ChecklistItem.group("Ardougne Cloak (Pickpocket boost)", ItemGroup.ARDOUGNE_CLOAK, 1, ItemSlotScope.ANY, true),
 				ChecklistItem.group("Rune Pouch (Shadow Veil)", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true),
 				ChecklistItem.group("Emergency Teleport", ItemGroup.EMERGENCY_TELEPORT, 1, ItemSlotScope.ANY, true)
+			))
+			.build(),
+
+		// Minigames (7)
+		TripChecklist.builder()
+			.id("preset-minigame-gotr")
+			.name("Guardians of the Rift (GOTR)")
+			.category(ChecklistCategory.MINIGAMES)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minFreeSlots(18)
+			.notes("Pickaxe, Chisel, and Essence Pouch plus optional Raiments of the Eye, Abyssal Lantern, Varrock Armour (extra fragments), and Rune Pouch (NPC Contact).")
+			.items(Arrays.asList(
+				ChecklistItem.group("Pickaxe (Best Usable)", ItemGroup.PICKAXE, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.exact("Chisel", ItemID.CHISEL, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Essence Pouch", ItemGroup.ESSENCE_POUCH, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Raiments of the Eye (4 pcs)", ItemGroup.RAIMENTS_OF_THE_EYE, 4, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Abyssal Lantern", ItemGroup.ABYSSAL_LANTERN, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Prospector / Varrock Armour", ItemGroup.PROSPECTOR_OUTFIT, 1, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Rune Pouch (NPC Contact)", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true)
+			))
+			.build(),
+
+		TripChecklist.builder()
+			.id("preset-minigame-mahogany-homes")
+			.name("Mahogany Homes")
+			.category(ChecklistCategory.MINIGAMES)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.STANDARD)
+			.minRunEnergy(70)
+			.notes("Saw/Amy's Saw, Hammer/Imcando Hammer, Planks, and Steel Bars plus optional Plank Sack, Carpenter's Outfit, Graceful, and city teleport runes.")
+			.items(Arrays.asList(
+				ChecklistItem.group("Hammer (Normal / Imcando)", ItemGroup.HAMMER_TOOL, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Saw (Normal / Amy's Saw)", ItemGroup.SAW_TOOL, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Planks (Best Usable Tier)", ItemGroup.PLANKS, 16, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.exact("Steel Bars", ItemID.STEEL_BAR, 2, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.exact("Plank Sack", ItemID.PLANK_SACK, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Carpenter's Outfit (4 pcs)", ItemGroup.CARPENTER_OUTFIT, 4, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Graceful Outfit (6 pcs)", ItemGroup.GRACEFUL_OUTFIT, 6, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.rune("Law Runes", ItemID.LAWRUNE, 25, true),
+				ChecklistItem.group("Rune Pouch", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Xeric's / Book of the Dead", ItemGroup.KOUREND_TELEPORT, 1, ItemSlotScope.ANY, true)
+			))
+			.build(),
+
+		TripChecklist.builder()
+			.id("preset-minigame-wintertodt")
+			.name("Wintertodt")
+			.category(ChecklistCategory.MINIGAMES)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minFreeSlots(10)
+			.notes("Axe, Knife, Hammer, Tinderbox/Bruma Torch, and Food plus optional Pyromancer Outfit and Games Necklace. Remember 4 warm clothing pieces.")
+			.items(Arrays.asList(
+				ChecklistItem.group("Axe (Best Usable)", ItemGroup.AXE, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Tinderbox / Bruma Torch", ItemGroup.TINDERBOX_OR_TORCH, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.exact("Knife (Fletching kindling)", ItemID.KNIFE, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Hammer (Repairing braziers)", ItemGroup.HAMMER_TOOL, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Food (Wine / Cake / Brews / Fish)", ItemGroup.WINTERTODT_FOOD, 6, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Pyromancer Outfit (4 pcs)", ItemGroup.PYROMANCER_OUTFIT, 4, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Games Necklace", ItemGroup.GAMES_NECKLACE, 1, ItemSlotScope.ANY, true)
+			))
+			.reminders(Collections.singletonList("Wearing 4 pieces of warm clothing"))
+			.build(),
+
+		TripChecklist.builder()
+			.id("preset-minigame-tempoross")
+			.name("Tempoross")
+			.category(ChecklistCategory.MINIGAMES)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minFreeSlots(12)
+			.notes("Harpoon, Hammer/Imcando Hammer, Rope (not needed with Spirit Angler), and Buckets plus optional Angler/Spirit Angler Outfit and Fish Barrel.")
+			.items(Arrays.asList(
+				ChecklistItem.group("Harpoon (Best Usable)", ItemGroup.HARPOON, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Hammer (Normal / Imcando)", ItemGroup.HAMMER_TOOL, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.exact("Rope (Skip if Spirit Angler)", ItemID.ROPE, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.exact("Empty Buckets (For fires)", ItemID.BUCKET_EMPTY, 4, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Angler / Spirit Angler Outfit (4 pcs)", ItemGroup.ANGLER_OUTFIT, 4, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Fish Barrel / Sack Barrel", ItemGroup.FISH_BARREL, 1, ItemSlotScope.ANY, true)
+			))
+			.build(),
+
+		TripChecklist.builder()
+			.id("preset-minigame-blast-furnace")
+			.name("Blast Furnace")
+			.category(ChecklistCategory.MINIGAMES)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minRunEnergy(70)
+			.minFreeSlots(18)
+			.notes("Ice Gloves (or Smiths Gloves (i)), Stamina Potions, and Coins for coffer plus optional Goldsmith Gauntlets, Coal Bag, and Graceful Outfit.")
+			.items(Arrays.asList(
+				ChecklistItem.group("Ice Gloves / Smiths Gloves (i)", ItemGroup.ICE_GLOVES_OR_SMITHS, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Stamina Potion", ItemGroup.STAMINA_POTION, 2, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.exact("Goldsmith Gauntlets (Gold bars)", ItemID.GAUNTLETS_OF_GOLDSMITHING, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Coal Bag (Steel+ bars)", ItemGroup.COAL_BAG, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.exact("Coins (Coffer upkeep)", ItemID.COINS, 72000, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Graceful Outfit (6 pcs)", ItemGroup.GRACEFUL_OUTFIT, 6, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Ring of Endurance", ItemGroup.RING_OF_ENDURANCE, 1, ItemSlotScope.EQUIPMENT, true)
+			))
+			.build(),
+
+		TripChecklist.builder()
+			.id("preset-minigame-sepulchre")
+			.name("Hallowed Sepulchre")
+			.category(ChecklistCategory.MINIGAMES)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minRunEnergy(80)
+			.minFreeSlots(8)
+			.notes("Graceful/Agility gear, optional Hallowed tools, Strange Old Lockpick, Hammer/Saw/Planks for bridges, Mithril Grapple, Stamina, and Food.")
+			.items(Arrays.asList(
+				ChecklistItem.group("Graceful Outfit (6 pcs)", ItemGroup.GRACEFUL_OUTFIT, 6, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Stamina Potion", ItemGroup.STAMINA_POTION, 2, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Hard Food", ItemGroup.HARD_FOOD, 4, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Strange Old Lockpick", ItemGroup.STRANGE_OLD_LOCKPICK, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.exact("Hallowed Ring", ItemID.HALLOWED_RING, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.exact("Hallowed Symbol", ItemID.HALLOWED_SYMBOL, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Hammer (Normal / Hallowed)", ItemGroup.HAMMER_TOOL, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Saw (Normal / Amy's Saw)", ItemGroup.SAW_TOOL, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.exact("Mithril Grapple", ItemID.XBOWS_GRAPPLE_TIP_BOLT_MITHRIL_ROPE, 1, ItemSlotScope.ANY, true),
+				ChecklistItem.group("Ring of Endurance", ItemGroup.RING_OF_ENDURANCE, 1, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Rune Pouch", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true)
+			))
+			.build(),
+
+		TripChecklist.builder()
+			.id("preset-minigame-tithe-farm")
+			.name("Tithe Farm")
+			.category(ChecklistCategory.MINIGAMES)
+			.builtIn(true)
+			.requiredSpellbook(SpellbookType.ANY)
+			.minRunEnergy(80)
+			.notes("Spade, Seed Dibber, and Watering Cans (or Gricoller's Can) plus optional Farmer's Outfit, Graceful, Stamina Potion, and Lunar Humidify Rune Pouch.")
+			.items(Arrays.asList(
+				ChecklistItem.exact("Spade", ItemID.SPADE, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.exact("Seed Dibber", ItemID.DIBBER, 1, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Watering Cans (or Gricoller's Can)", ItemGroup.WATERING_CAN, 8, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Farmer's Outfit (4 pcs)", ItemGroup.FARMERS_OUTFIT, 4, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Graceful Outfit (6 pcs)", ItemGroup.GRACEFUL_OUTFIT, 6, ItemSlotScope.EQUIPMENT, true),
+				ChecklistItem.group("Stamina Potion", ItemGroup.STAMINA_POTION, 1, ItemSlotScope.INVENTORY, true),
+				ChecklistItem.group("Rune Pouch (Humidify)", ItemGroup.RUNE_POUCH, 1, ItemSlotScope.INVENTORY, true)
 			))
 			.build()
 	));

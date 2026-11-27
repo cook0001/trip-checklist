@@ -85,15 +85,23 @@ public class TripHudOverlay extends OverlayPanel
 		{
 			if (!cond.isSatisfied())
 			{
-				String right = cond.getCurrentValue() + " (" + cond.getExpectedValue() + ")";
+				String right = "Charge Warning".equals(cond.getLabel())
+					? truncate(cond.getCurrentValue(), 24)
+					: (cond.getCurrentValue() + " (" + cond.getExpectedValue() + ")");
 				maxWidth = addRow(fm, maxWidth, cond.getLabel(), right, WARN_GOLD, MISSING_RED);
 			}
+		}
+
+		if (eval.getRemindersTotal() > 0 && eval.getRemindersChecked() < eval.getRemindersTotal())
+		{
+			String remRight = eval.getRemindersChecked() + " / " + eval.getRemindersTotal();
+			maxWidth = addRow(fm, maxWidth, "Reminders", remRight, WARN_GOLD, MISSING_RED);
 		}
 
 		int shown = 0;
 		int hiddenMissing = 0;
 		int limit = config.hudMaxMissingRows();
-		for (ItemEvaluation itemEval : eval.getItems())
+		for (ItemEvaluation itemEval : eval.getItemsSortedMissingFirst())
 		{
 			if (itemEval.getItem().isOptional() || itemEval.isSatisfied())
 			{

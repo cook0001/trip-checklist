@@ -61,7 +61,11 @@ public class ChecklistEditorDialog extends JDialog
 	private final JSpinner prayerSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 100, 5));
 	private final JSpinner runSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 100, 5));
 	private final JSpinner specSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 100, 5));
+	private final JSpinner freeSlotsSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 28, 1));
 	private final JTextField notesField = new JTextField();
+	private final JTextField remindersField = new JTextField();
+	private boolean checkRangedAmmo;
+	private JButton ammoToggleBtn;
 
 	private final JTextField searchField = new JTextField();
 	private final DefaultListModel<ItemPrice> searchModel = new DefaultListModel<>();
@@ -161,12 +165,13 @@ public class ChecklistEditorDialog extends JDialog
 		gbc.gridy = 2;
 		gbc.gridx = 0;
 		gbc.weightx = 0;
-		panel.add(mutedLabel("Min %"), gbc);
-		JPanel thresholds = new JPanel(new GridLayout(1, 3, 6, 0));
+		panel.add(mutedLabel("Checks"), gbc);
+		JPanel thresholds = new JPanel(new GridLayout(1, 4, 5, 0));
 		thresholds.setOpaque(false);
-		thresholds.add(labeledSpinner("Pray", prayerSpinner));
-		thresholds.add(labeledSpinner("Run", runSpinner));
-		thresholds.add(labeledSpinner("Spec", specSpinner));
+		thresholds.add(labeledSpinner("Pray%", prayerSpinner));
+		thresholds.add(labeledSpinner("Run%", runSpinner));
+		thresholds.add(labeledSpinner("Spec%", specSpinner));
+		thresholds.add(labeledSpinner("Free", freeSlotsSpinner));
 		gbc.gridx = 1;
 		gbc.gridwidth = 3;
 		gbc.weightx = 1.0;
@@ -174,6 +179,27 @@ public class ChecklistEditorDialog extends JDialog
 
 		gbc.gridwidth = 1;
 		gbc.gridy = 3;
+		gbc.gridx = 0;
+		gbc.weightx = 0;
+		panel.add(mutedLabel("Reminders"), gbc);
+		remindersField.setToolTipText("Semicolon-separated manual reminders (e.g. Set quick-prayers; Check Slayer task)");
+		gbc.gridx = 1;
+		gbc.gridwidth = 2;
+		gbc.weightx = 0.75;
+		panel.add(remindersField, gbc);
+		ammoToggleBtn = createTogglePill("Ranged Ammo", false);
+		ammoToggleBtn.addActionListener(e ->
+		{
+			checkRangedAmmo = !checkRangedAmmo;
+			styleTogglePill(ammoToggleBtn, checkRangedAmmo, ACCENT_GOLD);
+		});
+		gbc.gridx = 3;
+		gbc.gridwidth = 1;
+		gbc.weightx = 0.25;
+		panel.add(ammoToggleBtn, gbc);
+
+		gbc.gridwidth = 1;
+		gbc.gridy = 4;
 		gbc.gridx = 0;
 		gbc.weightx = 0;
 		panel.add(mutedLabel("Notes"), gbc);
@@ -376,6 +402,13 @@ public class ChecklistEditorDialog extends JDialog
 		prayerSpinner.setValue(editingSource.getMinPrayerPercent());
 		runSpinner.setValue(editingSource.getMinRunEnergy());
 		specSpinner.setValue(editingSource.getMinSpecPercent());
+		freeSlotsSpinner.setValue(editingSource.getMinFreeSlots());
+		checkRangedAmmo = editingSource.isCheckRangedAmmo();
+		if (ammoToggleBtn != null)
+		{
+			styleTogglePill(ammoToggleBtn, checkRangedAmmo, ACCENT_GOLD);
+		}
+		remindersField.setText(editingSource.getReminders() != null ? String.join("; ", editingSource.getReminders()) : "");
 		notesField.setText(editingSource.getNotes() != null ? editingSource.getNotes() : "");
 	}
 
@@ -489,6 +522,20 @@ public class ChecklistEditorDialog extends JDialog
 			JOptionPane.showMessageDialog(this, "Checklist name cannot be empty.", "Invalid Name", JOptionPane.WARNING_MESSAGE);
 			return;
 		}
+		List<String> parsedReminders = new ArrayList<>();
+		String rawReminders = remindersField.getText().trim();
+		if (!rawReminders.isEmpty())
+		{
+			for (String part : rawReminders.split(";"))
+			{
+				String trimmed = part.trim();
+				if (!trimmed.isEmpty())
+				{
+					parsedReminders.add(trimmed);
+				}
+			}
+		}
+
 		TripChecklist saved = TripChecklist.builder()
 			.id(editingSource.getId())
 			.name(name)
@@ -498,8 +545,11 @@ public class ChecklistEditorDialog extends JDialog
 			.minPrayerPercent((Integer) prayerSpinner.getValue())
 			.minRunEnergy((Integer) runSpinner.getValue())
 			.minSpecPercent((Integer) specSpinner.getValue())
+			.minFreeSlots((Integer) freeSlotsSpinner.getValue())
+			.checkRangedAmmo(checkRangedAmmo)
 			.notes(notesField.getText().trim())
 			.items(new ArrayList<>(workingItems))
+			.reminders(parsedReminders)
 			.build();
 		onSave.accept(saved);
 		dispose();

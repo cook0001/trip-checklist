@@ -4,11 +4,13 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
+import javax.annotation.Nullable;
 import lombok.Builder;
 import lombok.Value;
 import net.runelite.api.Client;
 import net.runelite.api.EnumComposition;
 import net.runelite.api.EnumID;
+import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
@@ -25,6 +27,8 @@ import net.runelite.client.game.ItemManager;
 @Builder
 public class PlayerLoadoutSnapshot
 {
+	public static final int INVENTORY_CAPACITY = 28;
+
 	public enum IronmanType
 	{
 		NORMAL(""),
@@ -69,11 +73,15 @@ public class PlayerLoadoutSnapshot
 		.loggedIn(false)
 		.membersWorld(true)
 		.bankOpen(false)
+		.accountHash(-1L)
 		.accountType(IronmanType.NORMAL)
 		.activeSpellbook(SpellbookType.STANDARD)
 		.prayerPercent(100)
 		.runEnergyPercent(100)
 		.specEnergyPercent(100)
+		.freeInventorySlots(INVENTORY_CAPACITY)
+		.equippedWeaponId(-1)
+		.equippedAmmoId(-1)
 		.skillLevels(Collections.emptyMap())
 		.inventoryCounts(Collections.emptyMap())
 		.equipmentCounts(Collections.emptyMap())
@@ -85,6 +93,7 @@ public class PlayerLoadoutSnapshot
 	@Builder.Default
 	boolean membersWorld = true;
 	boolean bankOpen;
+	long accountHash;
 	@Builder.Default
 	IronmanType accountType = IronmanType.NORMAL;
 	@Builder.Default
@@ -92,6 +101,12 @@ public class PlayerLoadoutSnapshot
 	int prayerPercent;
 	int runEnergyPercent;
 	int specEnergyPercent;
+	@Builder.Default
+	int freeInventorySlots = INVENTORY_CAPACITY;
+	@Builder.Default
+	int equippedWeaponId = -1;
+	@Builder.Default
+	int equippedAmmoId = -1;
 	@Builder.Default
 	Map<Skill, Integer> skillLevels = Collections.emptyMap();
 	@Builder.Default
@@ -139,14 +154,53 @@ public class PlayerLoadoutSnapshot
 	 */
 	public static PlayerLoadoutSnapshot fromClient(Client client, ItemManager itemManager)
 	{
+		return fromClient(client, itemManager, Collections.emptyMap());
+	}
+
+	/**
+	 * Must be called on the RuneLite client thread.
+	 */
+	public static PlayerLoadoutSnapshot fromClient(
+		Client client,
+		ItemManager itemManager,
+		@Nullable Map<Integer, Integer> cachedBankFallback)
+	{
 		if (client == null || client.getGameState() != GameState.LOGGED_IN)
 		{
 			return LOGGED_OUT;
 		}
 
-		Map<Integer, Integer> inv = readContainer(client.getItemContainer(InventoryID.INV), itemManager);
-		Map<Integer, Integer> worn = readContainer(client.getItemContainer(InventoryID.WORN), itemManager);
-		Map<Integer, Integer> bank = readContainer(client.getItemContainer(InventoryID.BANK), itemManager);
+		ItemContainer invContainer = client.getItemContainer(InventoryID.INV);
+		ItemContainer wornContainer = client.getItemContainer(InventoryID.WORN);
+		ItemContainer bankContainer = client.getItemContainer(InventoryID.BANK);
+
+		Map<Integer, Integer> inv = readContainer(invContainer, itemManager);
+		Map<Integer, Integer> worn = readContainer(wornContainer, itemManager);
+		Map<Integer, Integer> liveBank = readContainer(bankContainer, itemManager);
+
+		IronmanType accountType = decodeAccountType(client.getVarbitValue(VarbitID.IRONMAN));
+		Map<Integer, Integer> effectiveBank;
+		if (accountType == IronmanType.ULTIMATE_IRONMAN)
+		{
+			effectiveBank = Collections.emptyMap();
+		}
+		else if (!liveBank.isEmpty())
+		{
+			effectiveBank = liveBank;
+		}
+		else if (cachedBankFallback != null && !cachedBankFallback.isEmpty())
+		{
+			effectiveBank = new HashMap<>(cachedBankFallback);
+		}
+		else
+		{
+			effectiveBank = Collections.emptyMap();
+		}
+
+		int occupiedInvSlots = countOccupiedSlots(invContainer);
+		int freeSlots = Math.max(0, INVENTORY_CAPACITY - occupiedInvSlots);
+		int weaponId = readSlotItemId(wornContainer, EquipmentInventorySlot.WEAPON, itemManager);
+		int ammoId = readSlotItemId(wornContainer, EquipmentInventorySlot.AMMO, itemManager);
 
 		Widget bankWidget = client.getWidget(InterfaceID.Bankmain.ITEMS_CONTAINER);
 		boolean bankOpen = bankWidget != null && !bankWidget.isHidden();
@@ -187,20 +241,55 @@ public class PlayerLoadoutSnapshot
 			.loggedIn(true)
 			.membersWorld(members)
 			.bankOpen(bankOpen)
-			.accountType(decodeAccountType(client.getVarbitValue(VarbitID.IRONMAN)))
+			.accountHash(client.getAccountHash())
+			.accountType(accountType)
 			.activeSpellbook(SpellbookType.fromVarbit(client.getVarbitValue(VarbitID.SPELLBOOK)))
 			.prayerPercent(prayerPct)
 			.runEnergyPercent(runPct)
 			.specEnergyPercent(specPct)
+			.freeInventorySlots(freeSlots)
+			.equippedWeaponId(weaponId)
+			.equippedAmmoId(ammoId)
 			.skillLevels(Collections.unmodifiableMap(skills))
 			.inventoryCounts(Collections.unmodifiableMap(inv))
 			.equipmentCounts(Collections.unmodifiableMap(worn))
 			.runePouchCounts(Collections.unmodifiableMap(pouchRunes))
-			.bankCounts(Collections.unmodifiableMap(bank))
+			.bankCounts(Collections.unmodifiableMap(effectiveBank))
 			.build();
 	}
 
-	private static Map<Integer, Integer> readContainer(ItemContainer container, ItemManager itemManager)
+	private static int countOccupiedSlots(@Nullable ItemContainer container)
+	{
+		if (container == null || container.getItems() == null)
+		{
+			return 0;
+		}
+		int used = 0;
+		for (Item item : container.getItems())
+		{
+			if (item != null && item.getId() > 0 && item.getQuantity() > 0)
+			{
+				used++;
+			}
+		}
+		return used;
+	}
+
+	private static int readSlotItemId(@Nullable ItemContainer worn, EquipmentInventorySlot slot, @Nullable ItemManager itemManager)
+	{
+		if (worn == null)
+		{
+			return -1;
+		}
+		Item item = worn.getItem(slot.getSlotIdx());
+		if (item == null || item.getId() <= 0 || item.getQuantity() <= 0)
+		{
+			return -1;
+		}
+		return itemManager != null ? itemManager.canonicalize(item.getId()) : item.getId();
+	}
+
+	private static Map<Integer, Integer> readContainer(@Nullable ItemContainer container, @Nullable ItemManager itemManager)
 	{
 		if (container == null)
 		{

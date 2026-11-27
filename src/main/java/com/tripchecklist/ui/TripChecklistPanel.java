@@ -4,12 +4,14 @@ import com.tripchecklist.TripChecklistConfig;
 import com.tripchecklist.TripChecklistPlugin;
 import com.tripchecklist.data.ChecklistCategory;
 import com.tripchecklist.data.ChecklistItem;
+import com.tripchecklist.data.ItemSlotScope;
 import com.tripchecklist.data.PlayerLoadoutSnapshot;
 import com.tripchecklist.data.TripChecklist;
 import com.tripchecklist.logic.ChecklistEvaluator.ChecklistEvaluation;
 import com.tripchecklist.logic.ChecklistEvaluator.ConditionCheck;
 import com.tripchecklist.logic.ChecklistEvaluator.ItemEvaluation;
 import com.tripchecklist.logic.ChecklistEvaluator.ItemStatus;
+import com.tripchecklist.logic.ChecklistEvaluator.ReminderCheck;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -22,11 +24,14 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -50,6 +55,7 @@ import javax.swing.JTextField;
 import javax.swing.Scrollable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.game.ItemManager;
@@ -60,6 +66,7 @@ import net.runelite.client.util.AsyncBufferedImage;
 public class TripChecklistPanel extends PluginPanel
 {
 	private static final String KEY_CATEGORY_FILTER = "selectedCategoryFilter";
+	private static final String KEY_MISSING_ONLY = "showMissingOnlyFilter";
 
 	private static final Color READY_GREEN = new Color(46, 196, 118);
 	private static final Color READY_BG = new Color(25, 62, 45);
@@ -72,9 +79,14 @@ public class TripChecklistPanel extends PluginPanel
 	private static final Color SURFACE_ELEVATED = new Color(46, 51, 58);
 	private static final Color BORDER_SUBTLE = new Color(58, 63, 71);
 	private static final Color PILL_ACTIVE = new Color(42, 138, 96);
+	private static final Color PROGRESS_TRACK = new Color(22, 25, 29);
 
 	private static final Icon CHECK_ICON = new StatusDotIcon(READY_GREEN, true);
 	private static final Icon CROSS_ICON = new StatusDotIcon(MISSING_RED, false);
+	private static final Icon BOX_EMPTY_ICON = new CheckboxGlyphIcon(false, ColorScheme.LIGHT_GRAY_COLOR);
+	private static final Icon BOX_CHECKED_ICON = new CheckboxGlyphIcon(true, READY_GREEN);
+	private static final Icon STAR_FILLED = new StarIcon(true, WARN_GOLD);
+	private static final Icon STAR_OUTLINE = new StarIcon(false, ColorScheme.LIGHT_GRAY_COLOR);
 
 	private final TripChecklistPlugin plugin;
 	private final TripChecklistConfig config;
@@ -83,11 +95,16 @@ public class TripChecklistPanel extends PluginPanel
 
 	@Nullable
 	private ChecklistCategory categoryFilter;
+	private boolean missingOnlyFilter;
 	private boolean updatingCombo;
 
 	private final JLabel accountStatusLabel = new JLabel("Logged out");
+	private final JLabel toastLabel = new JLabel(" ");
+	private final Timer toastClearTimer;
 	private final Map<String, JButton> categoryButtons = new LinkedHashMap<>();
 	private final JComboBox<TripChecklist> checklistCombo = new JComboBox<>();
+	private JButton missingOnlyPill;
+	private JButton showOptionalPill;
 	private final ViewportWidthPanel bodyPanel = new ViewportWidthPanel();
 
 	public TripChecklistPanel(
@@ -102,7 +119,14 @@ public class TripChecklistPanel extends PluginPanel
 		this.configManager = configManager;
 		this.itemManager = itemManager;
 
-		loadCategoryFilter();
+		this.toastClearTimer = new Timer(2200, e ->
+		{
+			toastLabel.setText("");
+			toastLabel.setVisible(false);
+		});
+		this.toastClearTimer.setRepeats(false);
+
+		loadPersistedUiFilters();
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -130,7 +154,7 @@ public class TripChecklistPanel extends PluginPanel
 		top.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		top.setBorder(BorderFactory.createCompoundBorder(
 			BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_SUBTLE),
-			new EmptyBorder(8, 8, 8, 8)
+			new EmptyBorder(8, 8, 6, 8)
 		));
 
 		JPanel titleRow = new JPanel(new BorderLayout(4, 0));
@@ -170,7 +194,7 @@ public class TripChecklistPanel extends PluginPanel
 		quickActions.add(newBtn);
 		quickActions.add(importBtn);
 		top.add(quickActions);
-		top.add(Box.createVerticalStrut(7));
+		top.add(Box.createVerticalStrut(6));
 
 		JPanel filterGrid = new JPanel(new GridLayout(2, 4, 3, 3));
 		filterGrid.setOpaque(false);
@@ -184,14 +208,10 @@ public class TripChecklistPanel extends PluginPanel
 		addFilterPill(filterGrid, ChecklistCategory.SLAYER.name(), "Slayer", ChecklistCategory.SLAYER);
 		addFilterPill(filterGrid, ChecklistCategory.CLUES.name(), "Clues", ChecklistCategory.CLUES);
 		addFilterPill(filterGrid, ChecklistCategory.SKILLING.name(), "Skilling", ChecklistCategory.SKILLING);
-
-		JButton clearPill = flatButton("Off", SURFACE_CARD);
-		clearPill.setToolTipText("Deselect active checklist and clear overlays");
-		clearPill.addActionListener(e -> plugin.clearActiveChecklist());
-		filterGrid.add(clearPill);
+		addFilterPill(filterGrid, ChecklistCategory.MINIGAMES.name(), "Minigame", ChecklistCategory.MINIGAMES);
 
 		top.add(filterGrid);
-		top.add(Box.createVerticalStrut(7));
+		top.add(Box.createVerticalStrut(6));
 
 		checklistCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
 		checklistCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
@@ -209,8 +229,9 @@ public class TripChecklistPanel extends PluginPanel
 				else if (value instanceof TripChecklist)
 				{
 					TripChecklist c = (TripChecklist) value;
+					String star = plugin.isFavorite(c.getId()) ? "* " : "";
 					String prefix = c.isBuiltIn() ? "" : "[Custom] ";
-					setText(prefix + c.getName());
+					setText(star + prefix + c.getName());
 				}
 				return this;
 			}
@@ -225,14 +246,55 @@ public class TripChecklistPanel extends PluginPanel
 			plugin.selectChecklist(selected != null ? selected.getId() : null);
 		});
 		top.add(checklistCombo);
+		top.add(Box.createVerticalStrut(5));
+
+		JPanel viewPills = new JPanel(new GridLayout(1, 2, 4, 0));
+		viewPills.setOpaque(false);
+		viewPills.setAlignmentX(Component.LEFT_ALIGNMENT);
+		viewPills.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
+
+		missingOnlyPill = flatButton("Missing Only", SURFACE_ELEVATED);
+		missingOnlyPill.setFont(missingOnlyPill.getFont().deriveFont(Font.BOLD, 10f));
+		missingOnlyPill.setToolTipText("Hide satisfied green items so only missing items remain");
+		missingOnlyPill.addActionListener(e ->
+		{
+			missingOnlyFilter = !missingOnlyFilter;
+			configManager.setConfiguration(TripChecklistConfig.GROUP, KEY_MISSING_ONLY, Boolean.toString(missingOnlyFilter));
+			refresh();
+		});
+
+		showOptionalPill = flatButton("Optional", SURFACE_ELEVATED);
+		showOptionalPill.setFont(showOptionalPill.getFont().deriveFont(Font.BOLD, 10f));
+		showOptionalPill.setToolTipText("Toggle optional items in the active checklist view");
+		showOptionalPill.addActionListener(e ->
+		{
+			boolean next = !config.showOptionalItemsInPanel();
+			configManager.setConfiguration(TripChecklistConfig.GROUP, TripChecklistConfig.KEY_SHOW_OPTIONAL_IN_PANEL, next);
+		});
+
+		viewPills.add(missingOnlyPill);
+		viewPills.add(showOptionalPill);
+		top.add(viewPills);
+
+		toastLabel.setForeground(BANK_BLUE);
+		toastLabel.setFont(toastLabel.getFont().deriveFont(Font.BOLD, 10f));
+		toastLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+		toastLabel.setBorder(new EmptyBorder(4, 0, 0, 0));
+		toastLabel.setVisible(false);
+		top.add(toastLabel);
 
 		return top;
+	}
+
+	public void dispose()
+	{
+		toastClearTimer.stop();
 	}
 
 	private void addFilterPill(JPanel parent, String key, String label, @Nullable ChecklistCategory category)
 	{
 		JButton btn = flatButton(label, SURFACE_ELEVATED);
-		btn.setFont(btn.getFont().deriveFont(Font.BOLD, 10f));
+		btn.setFont(btn.getFont().deriveFont(Font.BOLD, 9.8f));
 		btn.setBorder(new EmptyBorder(4, 2, 4, 2));
 		btn.addActionListener(e ->
 		{
@@ -248,6 +310,7 @@ public class TripChecklistPanel extends PluginPanel
 	{
 		updateHeaderStatus();
 		updateCategoryPillStyles();
+		updateViewPillStyles();
 		rebuildChecklistCombo();
 		rebuildBody();
 	}
@@ -287,6 +350,16 @@ public class TripChecklistPanel extends PluginPanel
 			btn.setBackground(selected ? PILL_ACTIVE : SURFACE_ELEVATED);
 			btn.setForeground(selected ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR);
 		}
+	}
+
+	private void updateViewPillStyles()
+	{
+		missingOnlyPill.setBackground(missingOnlyFilter ? WARN_GOLD : SURFACE_ELEVATED);
+		missingOnlyPill.setForeground(missingOnlyFilter ? Color.BLACK : ColorScheme.LIGHT_GRAY_COLOR);
+
+		boolean showOpt = config.showOptionalItemsInPanel();
+		showOptionalPill.setBackground(showOpt ? PILL_ACTIVE : SURFACE_ELEVATED);
+		showOptionalPill.setForeground(showOpt ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR);
 	}
 
 	private void rebuildChecklistCombo()
@@ -341,6 +414,12 @@ public class TripChecklistPanel extends PluginPanel
 				bodyPanel.add(Box.createVerticalStrut(6));
 			}
 
+			if (!eval.getReminders().isEmpty())
+			{
+				bodyPanel.add(buildRemindersCard(eval));
+				bodyPanel.add(Box.createVerticalStrut(6));
+			}
+
 			bodyPanel.add(buildItemsSection(eval));
 
 			String notes = eval.getChecklist().getNotes();
@@ -373,7 +452,7 @@ public class TripChecklistPanel extends PluginPanel
 		card.add(Box.createVerticalStrut(5));
 
 		JTextArea desc = wrappingText(
-			"Pick a checklist from the dropdown above, click a quick preset below, or click Capture to turn your current gear, inventory, rune pouch, and spellbook into a reusable checklist.",
+			"Pick a checklist below, star favorites to pin daily runs to the top, or click Capture to turn your current gear, inventory, rune pouch, and spellbook into a custom checklist.",
 			ColorScheme.LIGHT_GRAY_COLOR,
 			11f
 		);
@@ -407,34 +486,44 @@ public class TripChecklistPanel extends PluginPanel
 		return card;
 	}
 
-	private JButton buildQuickPickRow(TripChecklist checklist)
+	private JPanel buildQuickPickRow(TripChecklist checklist)
 	{
-		JButton btn = new JButton();
-		btn.setLayout(new BorderLayout(6, 0));
-		btn.setBackground(SURFACE_ELEVATED);
-		btn.setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createLineBorder(BORDER_SUBTLE),
-			new EmptyBorder(6, 8, 6, 8)
+		JPanel row = new JPanel(new BorderLayout(4, 0));
+		row.setBackground(SURFACE_ELEVATED);
+		row.setBorder(BorderFactory.createCompoundBorder(
+			BorderFactory.createLineBorder(plugin.isFavorite(checklist.getId()) ? WARN_GOLD : BORDER_SUBTLE),
+			new EmptyBorder(4, 6, 4, 6)
 		));
-		btn.setFocusPainted(false);
-		btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-		btn.setAlignmentX(Component.LEFT_ALIGNMENT);
-		btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+		row.setAlignmentX(Component.LEFT_ALIGNMENT);
+		row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+
+		JButton starBtn = createStarButton(checklist.getId());
+		row.add(starBtn, BorderLayout.WEST);
+
+		JButton selectBtn = new JButton();
+		selectBtn.setLayout(new BorderLayout(4, 0));
+		selectBtn.setOpaque(false);
+		selectBtn.setContentAreaFilled(false);
+		selectBtn.setBorderPainted(false);
+		selectBtn.setFocusPainted(false);
+		selectBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
 		JLabel name = new JLabel(checklist.getName());
 		name.setForeground(Color.WHITE);
-		name.setFont(name.getFont().deriveFont(Font.BOLD, 11.5f));
-		btn.add(name, BorderLayout.CENTER);
+		name.setFont(name.getFont().deriveFont(Font.BOLD, 11f));
+		selectBtn.add(name, BorderLayout.CENTER);
 
 		int itemCount = checklist.getItems() != null ? checklist.getItems().size() : 0;
 		String tagText = (checklist.isBuiltIn() ? checklist.getCategory().getDisplayName() : "Custom") + " (" + itemCount + ")";
 		JLabel tag = new JLabel(tagText);
 		tag.setForeground(checklist.isBuiltIn() ? ColorScheme.LIGHT_GRAY_COLOR : WARN_GOLD);
-		tag.setFont(tag.getFont().deriveFont(10f));
-		btn.add(tag, BorderLayout.EAST);
+		tag.setFont(tag.getFont().deriveFont(9.8f));
+		selectBtn.add(tag, BorderLayout.EAST);
 
-		btn.addActionListener(e -> plugin.selectChecklist(checklist.getId()));
-		return btn;
+		selectBtn.addActionListener(e -> plugin.selectChecklist(checklist.getId()));
+		row.add(selectBtn, BorderLayout.CENTER);
+
+		return row;
 	}
 
 	private JPanel buildActiveSummaryCard(ChecklistEvaluation eval)
@@ -453,13 +542,15 @@ public class TripChecklistPanel extends PluginPanel
 		));
 		card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-		JPanel topRow = new JPanel(new BorderLayout(6, 0));
+		JPanel topRow = new JPanel(new BorderLayout(5, 0));
 		topRow.setOpaque(false);
 		topRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+		topRow.add(createStarButton(checklist.getId()), BorderLayout.WEST);
+
 		JLabel name = new JLabel(checklist.getName());
 		name.setForeground(Color.WHITE);
-		name.setFont(name.getFont().deriveFont(Font.BOLD, 12.5f));
+		name.setFont(name.getFont().deriveFont(Font.BOLD, 12f));
 		topRow.add(name, BorderLayout.CENTER);
 
 		String badgeText = !eval.isLoggedIn()
@@ -472,15 +563,23 @@ public class TripChecklistPanel extends PluginPanel
 		card.add(topRow);
 		card.add(Box.createVerticalStrut(5));
 
-		int total = Math.max(1, eval.getRequiredTotal() + eval.getConditionsTotal());
-		int done = eval.getRequiredSatisfied() + eval.getConditionsSatisfied();
+		int total = Math.max(1, eval.getRequiredTotal() + eval.getConditionsTotal() + eval.getRemindersTotal());
+		int done = eval.getRequiredSatisfied() + eval.getConditionsSatisfied() + eval.getRemindersChecked();
 		double ratio = eval.isLoggedIn() ? ((double) done / total) : 0.0;
 		card.add(new ProgressStrip(ratio, ready ? READY_GREEN : WARN_GOLD));
 		card.add(Box.createVerticalStrut(5));
 
-		String countsText = "Required: " + eval.getRequiredSatisfied() + "/" + eval.getRequiredTotal()
-			+ (eval.getConditionsTotal() > 0 ? ("  |  Checks: " + eval.getConditionsSatisfied() + "/" + eval.getConditionsTotal()) : "");
-		JLabel countsLbl = new JLabel(countsText);
+		StringBuilder counts = new StringBuilder();
+		counts.append("Req: ").append(eval.getRequiredSatisfied()).append("/").append(eval.getRequiredTotal());
+		if (eval.getConditionsTotal() > 0)
+		{
+			counts.append(" | Checks: ").append(eval.getConditionsSatisfied()).append("/").append(eval.getConditionsTotal());
+		}
+		if (eval.getRemindersTotal() > 0)
+		{
+			counts.append(" | Rem: ").append(eval.getRemindersChecked()).append("/").append(eval.getRemindersTotal());
+		}
+		JLabel countsLbl = new JLabel(counts.toString());
 		countsLbl.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		countsLbl.setFont(countsLbl.getFont().deriveFont(10.5f));
 		countsLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -566,21 +665,100 @@ public class TripChecklistPanel extends PluginPanel
 			row.setOpaque(false);
 			row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-			JLabel left = new JLabel(cond.getLabel(), cond.isSatisfied() ? CHECK_ICON : CROSS_ICON, SwingConstants.LEFT);
-			left.setForeground(Color.WHITE);
-			left.setFont(left.getFont().deriveFont(11f));
-			row.add(left, BorderLayout.WEST);
+			boolean isChargeWarn = "Charge Warning".equals(cond.getLabel());
+			JLabel left = new JLabel(
+				isChargeWarn ? cond.getCurrentValue() : cond.getLabel(),
+				cond.isSatisfied() ? CHECK_ICON : CROSS_ICON,
+				SwingConstants.LEFT
+			);
+			left.setForeground(isChargeWarn ? MISSING_RED : Color.WHITE);
+			left.setFont(left.getFont().deriveFont(isChargeWarn ? Font.BOLD : Font.PLAIN, 10.8f));
+			row.add(left, BorderLayout.CENTER);
 
-			String rightText = cond.isSatisfied()
-				? cond.getCurrentValue()
-				: (cond.getCurrentValue() + " / " + cond.getExpectedValue());
-			JLabel right = new JLabel(rightText);
-			right.setForeground(cond.isSatisfied() ? READY_GREEN : MISSING_RED);
-			right.setFont(right.getFont().deriveFont(Font.BOLD, 10.5f));
-			row.add(right, BorderLayout.EAST);
+			if (!isChargeWarn)
+			{
+				String rightText = cond.isSatisfied()
+					? cond.getCurrentValue()
+					: (cond.getCurrentValue() + " / " + cond.getExpectedValue());
+				JLabel right = new JLabel(rightText);
+				right.setForeground(cond.isSatisfied() ? READY_GREEN : MISSING_RED);
+				right.setFont(right.getFont().deriveFont(Font.BOLD, 10.5f));
+				row.add(right, BorderLayout.EAST);
+			}
 
 			card.add(row);
 			card.add(Box.createVerticalStrut(3));
+		}
+
+		return card;
+	}
+
+	private JPanel buildRemindersCard(ChecklistEvaluation eval)
+	{
+		String checklistId = eval.getChecklist().getId();
+		JPanel card = new JPanel();
+		card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+		card.setBackground(SURFACE_CARD);
+		card.setBorder(BorderFactory.createCompoundBorder(
+			BorderFactory.createLineBorder(eval.getRemindersChecked() == eval.getRemindersTotal() ? new Color(40, 118, 76) : WARN_GOLD),
+			new EmptyBorder(7, 8, 7, 8)
+		));
+		card.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+		JPanel headerRow = new JPanel(new BorderLayout(4, 0));
+		headerRow.setOpaque(false);
+		headerRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+		JLabel header = new JLabel("Manual Reminders");
+		header.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		header.setFont(header.getFont().deriveFont(Font.BOLD, 10.5f));
+		headerRow.add(header, BorderLayout.WEST);
+
+		JPanel remActions = new JPanel(new GridLayout(1, 2, 3, 0));
+		remActions.setOpaque(false);
+		JButton allBtn = flatButton("All", PILL_ACTIVE);
+		allBtn.setFont(allBtn.getFont().deriveFont(Font.BOLD, 9.5f));
+		allBtn.setBorder(new EmptyBorder(2, 5, 2, 5));
+		allBtn.addActionListener(e -> plugin.setAllRemindersChecked(checklistId, true));
+		JButton resetBtn = flatButton("Reset", SURFACE_ELEVATED);
+		resetBtn.setFont(resetBtn.getFont().deriveFont(Font.BOLD, 9.5f));
+		resetBtn.setBorder(new EmptyBorder(2, 5, 2, 5));
+		resetBtn.addActionListener(e -> plugin.setAllRemindersChecked(checklistId, false));
+		remActions.add(allBtn);
+		remActions.add(resetBtn);
+		headerRow.add(remActions, BorderLayout.EAST);
+		card.add(headerRow);
+		card.add(Box.createVerticalStrut(5));
+
+		for (ReminderCheck rem : eval.getReminders())
+		{
+			JPanel remRow = new JPanel(new BorderLayout(5, 0));
+			remRow.setOpaque(false);
+			remRow.setBorder(new EmptyBorder(2, 0, 2, 0));
+			remRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+			remRow.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+			JLabel iconLbl = new JLabel(rem.isChecked() ? BOX_CHECKED_ICON : BOX_EMPTY_ICON);
+			iconLbl.setVerticalAlignment(SwingConstants.TOP);
+			iconLbl.setBorder(new EmptyBorder(1, 0, 0, 0));
+			remRow.add(iconLbl, BorderLayout.WEST);
+
+			JTextArea textArea = wrappingText(rem.getText(), rem.isChecked() ? READY_GREEN : Color.WHITE, 11f);
+			textArea.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			remRow.add(textArea, BorderLayout.CENTER);
+
+			MouseAdapter toggleClick = new MouseAdapter()
+			{
+				@Override
+				public void mouseClicked(MouseEvent e)
+				{
+					plugin.toggleReminder(checklistId, rem.getText());
+				}
+			};
+			remRow.addMouseListener(toggleClick);
+			iconLbl.addMouseListener(toggleClick);
+			textArea.addMouseListener(toggleClick);
+			card.add(remRow);
 		}
 
 		return card;
@@ -596,16 +774,24 @@ public class TripChecklistPanel extends PluginPanel
 		PlayerLoadoutSnapshot snap = plugin.getLatestSnapshot();
 		boolean showOptional = config.showOptionalItemsInPanel();
 		int hiddenOptional = 0;
+		int hiddenSatisfied = 0;
+		int rendered = 0;
 
-		for (ItemEvaluation itemEval : eval.getItems())
+		for (ItemEvaluation itemEval : eval.getItemsSortedMissingFirst())
 		{
 			if (itemEval.getItem().isOptional() && !showOptional)
 			{
 				hiddenOptional++;
 				continue;
 			}
+			if (missingOnlyFilter && itemEval.isSatisfied())
+			{
+				hiddenSatisfied++;
+				continue;
+			}
 			container.add(buildItemCard(itemEval, snap));
 			container.add(Box.createVerticalStrut(4));
+			rendered++;
 		}
 
 		if (eval.getItems().isEmpty())
@@ -615,9 +801,27 @@ public class TripChecklistPanel extends PluginPanel
 			empty.setBorder(new EmptyBorder(6, 4, 6, 4));
 			container.add(empty);
 		}
-		else if (hiddenOptional > 0)
+		else if (rendered == 0 && missingOnlyFilter)
 		{
-			JLabel hidden = new JLabel(hiddenOptional + " optional item(s) hidden in plugin settings.");
+			JLabel allSet = new JLabel("All visible items are satisfied.");
+			allSet.setForeground(READY_GREEN);
+			allSet.setFont(allSet.getFont().deriveFont(Font.BOLD, 11f));
+			allSet.setBorder(new EmptyBorder(6, 4, 6, 4));
+			container.add(allSet);
+		}
+
+		if (hiddenSatisfied > 0 || hiddenOptional > 0)
+		{
+			List<String> parts = new ArrayList<>();
+			if (hiddenSatisfied > 0)
+			{
+				parts.add(hiddenSatisfied + " satisfied hidden");
+			}
+			if (hiddenOptional > 0)
+			{
+				parts.add(hiddenOptional + " optional hidden");
+			}
+			JLabel hidden = new JLabel(String.join(" | ", parts));
 			hidden.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 			hidden.setFont(hidden.getFont().deriveFont(10f));
 			hidden.setBorder(new EmptyBorder(2, 2, 2, 2));
@@ -697,10 +901,11 @@ public class TripChecklistPanel extends PluginPanel
 		String recName = item.resolveGroup() != null ? plugin.getCachedItemName(itemEval.getRecommendedItemId()) : null;
 		boolean showBankCount = snap != null && snap.isLoggedIn() && !snap.isUltimateIronman()
 			&& status != ItemStatus.SATISFIED && itemEval.getInBankCount() > 0;
+		JTextArea recArea = null;
 
 		if (recName != null && !recName.isEmpty() && snap != null && snap.isLoggedIn())
 		{
-			boolean multiPieceOutfit = item.getScope() == com.tripchecklist.data.ItemSlotScope.EQUIPMENT && itemEval.getRequiredCount() > 1;
+			boolean multiPieceOutfit = item.getScope() == ItemSlotScope.EQUIPMENT && itemEval.getRequiredCount() > 1;
 			boolean optionalNotOwnedInBank = status == ItemStatus.OPTIONAL_MISSING
 				&& !snap.isUltimateIronman()
 				&& !snap.getBankCounts().isEmpty()
@@ -710,25 +915,24 @@ public class TripChecklistPanel extends PluginPanel
 			{
 				if (status == ItemStatus.SATISFIED)
 				{
-					mid.add(wrappingText("Full set equipped", READY_GREEN, 10f));
+					recArea = wrappingText("Full set equipped", READY_GREEN, 10f);
 				}
 				else if (itemEval.getOwnedCount() > 0)
 				{
-					mid.add(wrappingText("Equipped " + itemEval.getOwnedCount() + "/" + itemEval.getRequiredCount(), WARN_GOLD, 10f));
+					recArea = wrappingText("Equipped " + itemEval.getOwnedCount() + "/" + itemEval.getRequiredCount(), WARN_GOLD, 10f);
 				}
 				else if (itemEval.isRecommendedFromBank())
 				{
-					mid.add(wrappingText("Pieces in bank: " + itemEval.getInBankCount(), BANK_BLUE, 10f));
+					recArea = wrappingText("Pieces in bank: " + itemEval.getInBankCount(), BANK_BLUE, 10f);
 				}
 				else if (optionalNotOwnedInBank)
 				{
-					mid.add(wrappingText("Not in bank", ColorScheme.LIGHT_GRAY_COLOR, 10f));
+					recArea = wrappingText("Not in bank", ColorScheme.LIGHT_GRAY_COLOR, 10f);
 				}
 			}
 			else if (optionalNotOwnedInBank)
 			{
-				JTextArea recArea = wrappingText("Not in bank (" + recName + ")", ColorScheme.LIGHT_GRAY_COLOR, 10f);
-				mid.add(recArea);
+				recArea = wrappingText("Not in bank (" + recName + ")", ColorScheme.LIGHT_GRAY_COLOR, 10f);
 			}
 			else
 			{
@@ -749,7 +953,10 @@ public class TripChecklistPanel extends PluginPanel
 					prefix = "BiS: ";
 					recColor = WARN_GOLD;
 				}
-				JTextArea recArea = wrappingText(prefix + recName, recColor, 10f);
+				recArea = wrappingText(prefix + recName, recColor, 10f);
+			}
+			if (recArea != null)
+			{
 				mid.add(recArea);
 			}
 		}
@@ -810,6 +1017,37 @@ public class TripChecklistPanel extends PluginPanel
 		gbc.anchor = GridBagConstraints.EAST;
 		card.add(rightLbl, gbc);
 
+		if (status != ItemStatus.SATISFIED)
+		{
+			String copyTarget = (recName != null && !recName.isEmpty()) ? recName : item.getLabel();
+			Cursor hand = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
+			card.setCursor(hand);
+			labelArea.setCursor(hand);
+			if (recArea != null)
+			{
+				recArea.setCursor(hand);
+			}
+			card.setToolTipText("Click to copy \"" + copyTarget + "\" for bank search");
+			MouseAdapter copyClick = new MouseAdapter()
+			{
+				@Override
+				public void mouseClicked(MouseEvent e)
+				{
+					copyTextToClipboard(copyTarget);
+				}
+			};
+			card.addMouseListener(copyClick);
+			mid.addMouseListener(copyClick);
+			labelArea.addMouseListener(copyClick);
+			if (recArea != null)
+			{
+				recArea.addMouseListener(copyClick);
+			}
+			subLbl.addMouseListener(copyClick);
+			iconLabel.addMouseListener(copyClick);
+			rightLbl.addMouseListener(copyClick);
+		}
+
 		return card;
 	}
 
@@ -824,6 +1062,34 @@ public class TripChecklistPanel extends PluginPanel
 		card.setAlignmentX(Component.LEFT_ALIGNMENT);
 		card.add(wrappingText(notes, ColorScheme.LIGHT_GRAY_COLOR, 10.5f), BorderLayout.CENTER);
 		return card;
+	}
+
+	private JButton createStarButton(String checklistId)
+	{
+		boolean fav = plugin.isFavorite(checklistId);
+		JButton btn = new JButton(fav ? STAR_FILLED : STAR_OUTLINE);
+		btn.setOpaque(false);
+		btn.setContentAreaFilled(false);
+		btn.setBorderPainted(false);
+		btn.setFocusPainted(false);
+		btn.setBorder(new EmptyBorder(2, 2, 2, 2));
+		btn.setToolTipText(fav ? "Unpin favorite checklist" : "Pin checklist to top");
+		btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		btn.addActionListener(e -> plugin.toggleFavorite(checklistId));
+		return btn;
+	}
+
+	private void copyTextToClipboard(String text)
+	{
+		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
+		showToast("Copied: " + text);
+	}
+
+	private void showToast(String message)
+	{
+		toastLabel.setText(message);
+		toastLabel.setVisible(true);
+		toastClearTimer.restart();
 	}
 
 	private void promptCaptureLoadout()
@@ -901,12 +1167,7 @@ public class TripChecklistPanel extends PluginPanel
 	{
 		String json = plugin.exportChecklistJson(checklist);
 		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(json), null);
-		JOptionPane.showMessageDialog(
-			this,
-			"Copied \"" + checklist.getName() + "\" JSON to clipboard.",
-			"Checklist Copied",
-			JOptionPane.INFORMATION_MESSAGE
-		);
+		showToast("Copied JSON: " + checklist.getName());
 	}
 
 	private void promptImportJson()
@@ -938,22 +1199,27 @@ public class TripChecklistPanel extends PluginPanel
 		}
 	}
 
-	private void loadCategoryFilter()
+	private void loadPersistedUiFilters()
 	{
-		String saved = configManager.getConfiguration(TripChecklistConfig.GROUP, KEY_CATEGORY_FILTER);
-		if (saved == null || saved.isEmpty() || "ALL".equals(saved))
-		{
-			categoryFilter = null;
-			return;
-		}
-		try
-		{
-			categoryFilter = ChecklistCategory.valueOf(saved);
-		}
-		catch (IllegalArgumentException ex)
+		String savedCat = configManager.getConfiguration(TripChecklistConfig.GROUP, KEY_CATEGORY_FILTER);
+		if (savedCat == null || savedCat.isEmpty() || "ALL".equals(savedCat))
 		{
 			categoryFilter = null;
 		}
+		else
+		{
+			try
+			{
+				categoryFilter = ChecklistCategory.valueOf(savedCat);
+			}
+			catch (IllegalArgumentException ex)
+			{
+				categoryFilter = null;
+			}
+		}
+
+		String savedMissing = configManager.getConfiguration(TripChecklistConfig.GROUP, KEY_MISSING_ONLY);
+		missingOnlyFilter = Boolean.parseBoolean(savedMissing);
 	}
 
 	private void persistCategoryFilter()
@@ -1014,7 +1280,7 @@ public class TripChecklistPanel extends PluginPanel
 			Graphics2D g2 = (Graphics2D) g;
 			int w = getWidth();
 			int h = getHeight();
-			g2.setColor(new Color(22, 25, 29));
+			g2.setColor(PROGRESS_TRACK);
 			g2.fillRoundRect(0, 0, w, h, 3, 3);
 			int fillW = (int) Math.round(w * ratio);
 			if (fillW > 0)
@@ -1065,6 +1331,95 @@ public class TripChecklistPanel extends PluginPanel
 		public int getIconHeight()
 		{
 			return 12;
+		}
+	}
+
+	private static final class CheckboxGlyphIcon implements Icon
+	{
+		private final boolean checked;
+		private final Color color;
+
+		CheckboxGlyphIcon(boolean checked, Color color)
+		{
+			this.checked = checked;
+			this.color = color;
+		}
+
+		@Override
+		public void paintIcon(Component c, Graphics g, int x, int y)
+		{
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setColor(color);
+			g2.drawRoundRect(x + 1, y + 1, 10, 10, 2, 2);
+			if (checked)
+			{
+				g2.drawLine(x + 3, y + 6, x + 5, y + 8);
+				g2.drawLine(x + 5, y + 8, x + 9, y + 3);
+			}
+			g2.dispose();
+		}
+
+		@Override
+		public int getIconWidth()
+		{
+			return 13;
+		}
+
+		@Override
+		public int getIconHeight()
+		{
+			return 13;
+		}
+	}
+
+	private static final class StarIcon implements Icon
+	{
+		private final boolean filled;
+		private final Color color;
+
+		StarIcon(boolean filled, Color color)
+		{
+			this.filled = filled;
+			this.color = color;
+		}
+
+		@Override
+		public void paintIcon(Component c, Graphics g, int x, int y)
+		{
+			Graphics2D g2 = (Graphics2D) g.create();
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setColor(color);
+			Polygon star = new Polygon();
+			double cx = x + 6.5;
+			double cy = y + 6.5;
+			for (int i = 0; i < 10; i++)
+			{
+				double angle = Math.toRadians(-90 + i * 36);
+				double radius = (i % 2 == 0) ? 6.0 : 2.6;
+				star.addPoint((int) Math.round(cx + Math.cos(angle) * radius), (int) Math.round(cy + Math.sin(angle) * radius));
+			}
+			if (filled)
+			{
+				g2.fillPolygon(star);
+			}
+			else
+			{
+				g2.drawPolygon(star);
+			}
+			g2.dispose();
+		}
+
+		@Override
+		public int getIconWidth()
+		{
+			return 13;
+		}
+
+		@Override
+		public int getIconHeight()
+		{
+			return 13;
 		}
 	}
 

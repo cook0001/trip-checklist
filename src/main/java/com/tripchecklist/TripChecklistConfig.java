@@ -11,6 +11,7 @@ import net.runelite.client.config.Range;
 public interface TripChecklistConfig extends Config
 {
 	String GROUP = "tripchecklist";
+	String KEY_SHOW_OPTIONAL_IN_PANEL = "showOptionalItemsInPanel";
 
 	@ConfigSection(
 		name = "Bank Highlighting",
