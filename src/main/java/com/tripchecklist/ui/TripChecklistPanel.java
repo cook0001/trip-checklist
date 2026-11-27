@@ -700,12 +700,32 @@ public class TripChecklistPanel extends PluginPanel
 
 		if (recName != null && !recName.isEmpty() && snap != null && snap.isLoggedIn())
 		{
+			boolean multiPieceOutfit = item.getScope() == com.tripchecklist.data.ItemSlotScope.EQUIPMENT && itemEval.getRequiredCount() > 1;
 			boolean optionalNotOwnedInBank = status == ItemStatus.OPTIONAL_MISSING
 				&& !snap.isUltimateIronman()
 				&& !snap.getBankCounts().isEmpty()
 				&& itemEval.getInBankCount() == 0;
 
-			if (optionalNotOwnedInBank)
+			if (multiPieceOutfit)
+			{
+				if (status == ItemStatus.SATISFIED)
+				{
+					mid.add(wrappingText("Full set equipped", READY_GREEN, 10f));
+				}
+				else if (itemEval.getOwnedCount() > 0)
+				{
+					mid.add(wrappingText("Equipped " + itemEval.getOwnedCount() + "/" + itemEval.getRequiredCount(), WARN_GOLD, 10f));
+				}
+				else if (itemEval.isRecommendedFromBank())
+				{
+					mid.add(wrappingText("Pieces in bank: " + itemEval.getInBankCount(), BANK_BLUE, 10f));
+				}
+				else if (optionalNotOwnedInBank)
+				{
+					mid.add(wrappingText("Not in bank", ColorScheme.LIGHT_GRAY_COLOR, 10f));
+				}
+			}
+			else if (optionalNotOwnedInBank)
 			{
 				JTextArea recArea = wrappingText("Not in bank (" + recName + ")", ColorScheme.LIGHT_GRAY_COLOR, 10f);
 				mid.add(recArea);

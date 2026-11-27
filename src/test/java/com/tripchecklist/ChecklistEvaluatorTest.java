@@ -134,44 +134,67 @@ public class ChecklistEvaluatorTest
 		Map<Integer, Integer> worn = new HashMap<>();
 		worn.put(ItemID.DRAGON_AXE_2H, 1);
 		worn.put(ItemID.FORESTRY_BASKET_OPEN, 1);
+		worn.put(ItemID.FORESTRY_LUMBERJACK_HAT, 1);
+		worn.put(ItemID.FORESTRY_LUMBERJACK_TOP, 1);
+		worn.put(ItemID.FORESTRY_LUMBERJACK_LEGS, 1);
+		worn.put(ItemID.FORESTRY_LUMBERJACK_BOOTS, 1);
+
+		Map<Integer, Integer> inv = new HashMap<>();
+		inv.put(ItemID.KNIFE, 1);
+		inv.put(ItemID.TINDERBOX, 1);
 
 		PlayerLoadoutSnapshot choppingSnap = PlayerLoadoutSnapshot.builder()
 			.loggedIn(true)
 			.membersWorld(true)
 			.skillLevels(Collections.singletonMap(Skill.WOODCUTTING, 65))
 			.equipmentCounts(worn)
-			.inventoryCounts(Collections.emptyMap())
+			.inventoryCounts(inv)
 			.build();
 
 		ChecklistEvaluation eval = ChecklistEvaluator.evaluate(wcPreset, choppingSnap, true);
 		assertTrue("Worn Dragon 2h axe should satisfy Woodcutting / Forestry Trip", eval.isReady());
 		assertEquals(ItemID.DRAGON_AXE_2H, eval.getItems().get(0).getRecommendedItemId());
-		assertEquals(ItemStatus.SATISFIED, eval.getItems().get(1).getStatus());
+		assertEquals("4/4 Forestry outfit pieces must satisfy Lumberjack / Forestry Outfit",
+			ItemStatus.SATISFIED, eval.getItems().get(1).getStatus());
+		assertEquals(ItemStatus.SATISFIED, eval.getItems().get(2).getStatus());
 		assertEquals("Worn Forestry Basket must also satisfy Log / Forestry Basket",
-			ItemStatus.SATISFIED, eval.getItems().get(2).getStatus());
+			ItemStatus.SATISFIED, eval.getItems().get(3).getStatus());
+		assertEquals("Knife satisfied", ItemStatus.SATISFIED, eval.getItems().get(4).getStatus());
+		assertEquals("Tinderbox satisfied", ItemStatus.SATISFIED, eval.getItems().get(5).getStatus());
 
 		// Plain Forestry Kit without Log Basket or Forestry Basket: kit is satisfied, Log Basket falls back to base Log Basket (not Forestry Basket)
 		Map<Integer, Integer> plainKitWorn = new HashMap<>();
 		plainKitWorn.put(ItemID.RUNE_AXE_2H, 1);
 		plainKitWorn.put(ItemID.FORESTRY_KIT, 1);
+		plainKitWorn.put(ItemID.RAMBLE_LUMBERJACK_HAT, 1);
+
+		Map<Integer, Integer> partialOutfitBank = new HashMap<>();
+		partialOutfitBank.put(ItemID.RAMBLE_LUMBERJACK_HAT, 1);
+		partialOutfitBank.put(ItemID.RAMBLE_LUMBERJACK_TOP, 1);
+		partialOutfitBank.put(ItemID.RAMBLE_LUMBERJACK_LEGS, 1);
+
 		PlayerLoadoutSnapshot plainKitSnap = PlayerLoadoutSnapshot.builder()
 			.loggedIn(true)
 			.membersWorld(true)
 			.skillLevels(Collections.singletonMap(Skill.WOODCUTTING, 55))
 			.equipmentCounts(plainKitWorn)
 			.inventoryCounts(Collections.emptyMap())
-			.bankCounts(Collections.emptyMap())
+			.bankCounts(partialOutfitBank)
 			.build();
 
 		ChecklistEvaluation plainEval = ChecklistEvaluator.evaluate(wcPreset, plainKitSnap, true);
 		assertTrue("Worn Rune 2h axe + plain Forestry Kit should be READY", plainEval.isReady());
-		assertEquals(ItemID.FORESTRY_KIT, plainEval.getItems().get(1).getRecommendedItemId());
-		assertEquals(ItemStatus.SATISFIED, plainEval.getItems().get(1).getStatus());
-		assertEquals(ItemStatus.OPTIONAL_MISSING, plainEval.getItems().get(2).getStatus());
+		assertEquals("Already-worn Lumberjack hat in bank must not be highlighted",
+			null, plainEval.getBankHighlight(ItemID.RAMBLE_LUMBERJACK_HAT));
+		assertNotNull("Unworn Lumberjack top in bank should be highlighted",
+			plainEval.getBankHighlight(ItemID.RAMBLE_LUMBERJACK_TOP));
+		assertEquals(ItemID.FORESTRY_KIT, plainEval.getItems().get(2).getRecommendedItemId());
+		assertEquals(ItemStatus.SATISFIED, plainEval.getItems().get(2).getStatus());
+		assertEquals(ItemStatus.OPTIONAL_MISSING, plainEval.getItems().get(3).getStatus());
 		assertEquals("Unowned combined Forestry Basket must not be pushed over base Log Basket",
-			ItemID.LOG_BASKET_OPEN, plainEval.getItems().get(2).getRecommendedItemId());
+			ItemID.LOG_BASKET_OPEN, plainEval.getItems().get(3).getRecommendedItemId());
 
-		// Worn Fish Sack Barrel satisfies Fish Barrel in Fishing preset
+		// Worn Fish Sack Barrel + Angler outfit satisfies Fishing preset
 		TripChecklist fishPreset = BuiltInPresets.all().stream()
 			.filter(p -> "preset-skilling-fishing".equals(p.getId()))
 			.findFirst()
@@ -187,8 +210,26 @@ public class ChecklistEvaluatorTest
 			.build();
 		ChecklistEvaluation fishEval = ChecklistEvaluator.evaluate(fishPreset, fishSnap, true);
 		assertTrue(fishEval.isReady());
-		assertEquals(ItemStatus.SATISFIED, fishEval.getItems().get(1).getStatus());
-		assertEquals(ItemID.FISH_SACK_BARREL_OPEN, fishEval.getItems().get(1).getRecommendedItemId());
+		assertEquals(ItemStatus.SATISFIED, fishEval.getItems().get(2).getStatus());
+		assertEquals(ItemID.FISH_SACK_BARREL_OPEN, fishEval.getItems().get(2).getRecommendedItemId());
+
+		// Daeyalt Essence satisfies Runecrafting preset
+		TripChecklist rcPreset = BuiltInPresets.all().stream()
+			.filter(p -> "preset-skilling-runecraft".equals(p.getId()))
+			.findFirst()
+			.orElseThrow();
+		Map<Integer, Integer> rcInv = new HashMap<>();
+		rcInv.put(ItemID.RCU_POUCH_COLOSSAL, 1);
+		rcInv.put(ItemID.BLANKRUNE_DAEYALT, 25);
+		PlayerLoadoutSnapshot rcSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.runEnergyPercent(90)
+			.skillLevels(Collections.singletonMap(Skill.RUNECRAFT, 90))
+			.inventoryCounts(rcInv)
+			.build();
+		assertTrue("Colossal pouch + 25 Daeyalt essence should satisfy Runecrafting Trip",
+			ChecklistEvaluator.evaluate(rcPreset, rcSnap, true).isReady());
 	}
 
 	@Test

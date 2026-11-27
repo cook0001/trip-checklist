@@ -204,8 +204,11 @@ public final class ChecklistEvaluator
 			{
 				int missingQty = eval.getMissingCount();
 				BankHighlightHint hint = new BankHighlightHint(item.getLabel(), missingQty, item.isOptional());
+				java.util.Set<Integer> excludeWorn = (item.getScope() == ItemSlotScope.EQUIPMENT && requiredQty > 1)
+					? snapshot.getEquipmentCounts().keySet()
+					: null;
 				Iterable<Integer> targetIds = group != null
-					? group.selectBestBankHighlightIds(snapshot, snapshot.getBankCounts(), missingQty, highlightBestOwnedOnly)
+					? group.selectBestBankHighlightIds(snapshot, snapshot.getBankCounts(), excludeWorn, missingQty, highlightBestOwnedOnly)
 					: item.getMatchingItemIds();
 
 				for (int matchId : targetIds)
