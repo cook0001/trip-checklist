@@ -94,6 +94,18 @@ public interface TripChecklistConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "highlightBestOwnedOnly",
+		name = "Highlight only best usable item in bank",
+		description = "For item groups, highlight only your highest-tier usable item owned in bank instead of lower-tier duplicates",
+		section = bankSection,
+		position = 5
+	)
+	default boolean highlightBestOwnedOnly()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "showHudOverlay",
 		name = "Show readiness HUD",
 		description = "Display a compact on-screen HUD for the active checklist",

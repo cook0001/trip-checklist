@@ -1,14 +1,14 @@
 # Trip Checklist
 
-A pre-trip readiness checklist plugin for RuneLite covering **Farm & Birdhouse Runs**, **Bossing**, **Slayer**, **Clue Scrolls**, **Skilling**, and custom loadouts.
+An account-aware pre-trip readiness checklist plugin for RuneLite covering **Farm & Birdhouse Runs**, **Bossing (Melee, Ranged, Magic, Dragon)**, **Slayer**, **Clue Scrolls**, **Skilling**, and custom loadouts.
 
 ## Features
 
-- **Curated Presets & Custom Checklists:** Ships with 10 built-in OSRS presets (Herb Run, Birdhouse Run, Slayer Task, Slayer Burst/Barrage, General Bossing, Dragon Bossing, Clue Scroll Hunting, Woodcutting, Mining, and Runecrafting) plus unlimited custom checklists with JSON copy/import.
-- **One-Click Loadout Capture:** Click **Capture** to turn your current worn gear, inventory, carried Rune Pouch runes, and active spellbook into a reusable custom checklist, automatically smart-grouping potions, charged teleport jewelry, and tools.
+- **Account-Aware Best-in-Slot Presets:** Ships with 13 built-in presets that read your live skill levels, F2P/P2P world status, and bank contents to automatically recommend and bank-highlight your best usable owned tier across tools (1H and 2H felling axes, pickaxes, harpoons), melee/ranged/magic combat gear ladders, potions, food, compost, essence pouches, and birdhouse logs.
+- **One-Click Loadout Capture & JSON Sharing:** Click **Capture** to turn your current worn gear, inventory, carried Rune Pouch runes, and active spellbook into an editable custom checklist, or copy and import checklists as JSON.
 - **Full Pre-Trip Verification:** Verifies worn equipment, inventory items, carried Rune Pouch contents (standard and Divine Rune Pouch), active spellbook, and optional Prayer / Run Energy / Special Attack thresholds.
-- **Smart Item Groups:** Recognizes flexible item families including any dose of Prayer/Restore/Stamina/Antivenom/Antifire/Combat potions, charged teleport jewelry, axes/pickaxes/harpoons, Slayer Helm variants, and unlimited variants such as the Bottomless Compost Bucket or Colossal Pouch.
-- **Open-Bank Highlights & Compact HUD:** Outlines missing items (and matching group variants) inside your open bank with `-N` missing quantity badges, shows in-bank counts in the sidebar (adapting cleanly for Ultimate Ironmen), and provides an optional on-screen HUD with right-click deselect.
+- **Comprehensive Item Variant Matching:** Matches Forestry 2H felling axes, Forestry Kit and Forestry Basket (worn or inventory), open and closed bags/sacks/barrels, all 60 Slayer Helmet variants (standard, NMZ, Soul Wars, Emir's Arena), potion doses, teleport jewelry charges, and unlimited variants (filled Bottomless Compost Bucket, Eternal Slayer Ring, Colossal Pouch).
+- **Open-Bank Highlights & Compact HUD:** Outlines only your best usable owned item (configurable) in the open bank with `-N` missing quantity badges while ignoring empty bank placeholders, shows live `Using` / `Bank BiS` / `BiS` labels in the sidebar (adapting cleanly for UIMs), and includes a compact on-screen HUD with right-click deselect.
 
 ## Building & Running Locally
 

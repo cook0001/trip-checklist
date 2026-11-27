@@ -1,6 +1,7 @@
 package com.tripchecklist.data;
 
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.Builder;
@@ -12,6 +13,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
+import net.runelite.api.WorldType;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarPlayerID;
@@ -65,12 +67,14 @@ public class PlayerLoadoutSnapshot
 
 	public static final PlayerLoadoutSnapshot LOGGED_OUT = PlayerLoadoutSnapshot.builder()
 		.loggedIn(false)
+		.membersWorld(true)
 		.bankOpen(false)
 		.accountType(IronmanType.NORMAL)
 		.activeSpellbook(SpellbookType.STANDARD)
 		.prayerPercent(100)
 		.runEnergyPercent(100)
 		.specEnergyPercent(100)
+		.skillLevels(Collections.emptyMap())
 		.inventoryCounts(Collections.emptyMap())
 		.equipmentCounts(Collections.emptyMap())
 		.runePouchCounts(Collections.emptyMap())
@@ -78,6 +82,8 @@ public class PlayerLoadoutSnapshot
 		.build();
 
 	boolean loggedIn;
+	@Builder.Default
+	boolean membersWorld = true;
 	boolean bankOpen;
 	@Builder.Default
 	IronmanType accountType = IronmanType.NORMAL;
@@ -86,6 +92,8 @@ public class PlayerLoadoutSnapshot
 	int prayerPercent;
 	int runEnergyPercent;
 	int specEnergyPercent;
+	@Builder.Default
+	Map<Skill, Integer> skillLevels = Collections.emptyMap();
 	@Builder.Default
 	Map<Integer, Integer> inventoryCounts = Collections.emptyMap();
 	@Builder.Default
@@ -103,6 +111,15 @@ public class PlayerLoadoutSnapshot
 	public String getAccountTypeShortLabel()
 	{
 		return accountType != null ? accountType.getShortLabel() : "";
+	}
+
+	public int getSkillLevel(Skill skill)
+	{
+		if (!loggedIn || skill == null || skillLevels == null)
+		{
+			return 99;
+		}
+		return skillLevels.getOrDefault(skill, 1);
 	}
 
 	public boolean hasRunePouchCarried()
@@ -150,20 +167,32 @@ public class PlayerLoadoutSnapshot
 			pouchRunes = readRunePouchRunes(client);
 		}
 
+		Map<Skill, Integer> skills = new EnumMap<>(Skill.class);
+		for (Skill skill : Skill.values())
+		{
+			if (!"Overall".equalsIgnoreCase(skill.getName()))
+			{
+				skills.put(skill, client.getRealSkillLevel(skill));
+			}
+		}
+
 		int realPrayer = client.getRealSkillLevel(Skill.PRAYER);
 		int boostedPrayer = client.getBoostedSkillLevel(Skill.PRAYER);
 		int prayerPct = realPrayer > 0 ? Math.min(100, Math.max(0, (boostedPrayer * 100) / realPrayer)) : 100;
 		int runPct = Math.min(100, Math.max(0, client.getEnergy() / 100));
 		int specPct = Math.min(100, Math.max(0, client.getVarpValue(VarPlayerID.SA_ENERGY) / 10));
+		boolean members = client.getWorldType().contains(WorldType.MEMBERS);
 
 		return PlayerLoadoutSnapshot.builder()
 			.loggedIn(true)
+			.membersWorld(members)
 			.bankOpen(bankOpen)
 			.accountType(decodeAccountType(client.getVarbitValue(VarbitID.IRONMAN)))
 			.activeSpellbook(SpellbookType.fromVarbit(client.getVarbitValue(VarbitID.SPELLBOOK)))
 			.prayerPercent(prayerPct)
 			.runEnergyPercent(runPct)
 			.specEnergyPercent(specPct)
+			.skillLevels(Collections.unmodifiableMap(skills))
 			.inventoryCounts(Collections.unmodifiableMap(inv))
 			.equipmentCounts(Collections.unmodifiableMap(worn))
 			.runePouchCounts(Collections.unmodifiableMap(pouchRunes))

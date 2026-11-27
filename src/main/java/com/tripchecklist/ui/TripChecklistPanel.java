@@ -262,12 +262,13 @@ public class TripChecklistPanel extends PluginPanel
 			return;
 		}
 		StringBuilder sb = new StringBuilder();
+		sb.append(snap.isMembersWorld() ? "P2P" : "F2P");
 		String ironman = snap.getAccountTypeShortLabel();
 		if (!ironman.isEmpty())
 		{
-			sb.append(ironman).append(" | ");
+			sb.append(" ").append(ironman);
 		}
-		sb.append(snap.getActiveSpellbook().getDisplayName());
+		sb.append(" | ").append(snap.getActiveSpellbook().getDisplayName());
 		if (snap.isBankOpen())
 		{
 			sb.append(" | Bank");
@@ -675,7 +676,7 @@ public class TripChecklistPanel extends PluginPanel
 		JLabel iconLabel = new JLabel();
 		iconLabel.setPreferredSize(new Dimension(28, 24));
 		iconLabel.setHorizontalAlignment(SwingConstants.CENTER);
-		int iconId = item.getDisplayIconId();
+		int iconId = itemEval.getRecommendedItemId() > 0 ? itemEval.getRecommendedItemId() : item.getDisplayIconId();
 		if (iconId > 0)
 		{
 			AsyncBufferedImage img = itemManager.getImage(iconId);
@@ -693,6 +694,33 @@ public class TripChecklistPanel extends PluginPanel
 		labelArea.setFont(labelArea.getFont().deriveFont(Font.BOLD, 11.5f));
 		mid.add(labelArea);
 
+		String recName = item.resolveGroup() != null ? plugin.getCachedItemName(itemEval.getRecommendedItemId()) : null;
+		boolean showBankCount = snap != null && snap.isLoggedIn() && !snap.isUltimateIronman()
+			&& status != ItemStatus.SATISFIED && itemEval.getInBankCount() > 0;
+
+		if (recName != null && !recName.isEmpty() && snap != null && snap.isLoggedIn())
+		{
+			String prefix;
+			Color recColor;
+			if (status == ItemStatus.SATISFIED)
+			{
+				prefix = "Using: ";
+				recColor = READY_GREEN;
+			}
+			else if (itemEval.isRecommendedFromBank())
+			{
+				prefix = "Bank BiS: ";
+				recColor = BANK_BLUE;
+			}
+			else
+			{
+				prefix = "BiS: ";
+				recColor = WARN_GOLD;
+			}
+			JTextArea recArea = wrappingText(prefix + recName, recColor, 10f);
+			mid.add(recArea);
+		}
+
 		StringBuilder sub = new StringBuilder();
 		sub.append(item.getScope() != null ? item.getScope().getDisplayName() : "Any");
 		if (item.isCheckRunePouch())
@@ -703,8 +731,6 @@ public class TripChecklistPanel extends PluginPanel
 		{
 			sub.append(" | Optional");
 		}
-		boolean showBankCount = snap != null && snap.isLoggedIn() && !snap.isUltimateIronman()
-			&& status != ItemStatus.SATISFIED && itemEval.getInBankCount() > 0;
 		if (showBankCount)
 		{
 			sub.append(" | Bank: ").append(itemEval.getInBankCount());

@@ -33,6 +33,8 @@ public final class ChecklistEvaluator
 		int requiredCount;
 		int inBankCount;
 		boolean satisfiedByUnlimitedVariant;
+		int recommendedItemId;
+		boolean recommendedFromBank;
 
 		public int getMissingCount()
 		{
@@ -94,6 +96,11 @@ public final class ChecklistEvaluator
 
 	public static ChecklistEvaluation evaluate(TripChecklist checklist, PlayerLoadoutSnapshot snapshot)
 	{
+		return evaluate(checklist, snapshot, true);
+	}
+
+	public static ChecklistEvaluation evaluate(TripChecklist checklist, PlayerLoadoutSnapshot snapshot, boolean highlightBestOwnedOnly)
+	{
 		List<ChecklistItem> sourceItems = checklist.getItems() != null ? checklist.getItems() : Collections.emptyList();
 		List<ItemEvaluation> itemEvals = new ArrayList<>(sourceItems.size());
 		List<ConditionCheck> conditions = new ArrayList<>(4);
@@ -113,13 +120,48 @@ public final class ChecklistEvaluator
 			int owned = 0;
 			int inBank = 0;
 			boolean unlimitedSatisfied = false;
+			int recommendedItemId = item.getDisplayIconId();
+			boolean recommendedFromBank = false;
+			ItemGroup group = item.resolveGroup();
 
 			if (snapshot.isLoggedIn())
 			{
 				CountResult ownedResult = countMatching(item, snapshot);
 				owned = ownedResult.count;
 				unlimitedSatisfied = ownedResult.unlimitedSatisfied;
-				inBank = countInMap(item, snapshot.getBankCounts()).count;
+
+				if (group != null)
+				{
+					inBank = countUsableInBank(group, snapshot);
+					int carriedBest = bestCarriedId(item, group, snapshot);
+					if (carriedBest > 0)
+					{
+						recommendedItemId = carriedBest;
+					}
+					else
+					{
+						int bestBank = !snapshot.isUltimateIronman()
+							? group.bestUsableInPool(snapshot, snapshot.getBankCounts())
+							: -1;
+						if (bestBank > 0)
+						{
+							recommendedItemId = bestBank;
+							recommendedFromBank = true;
+						}
+						else
+						{
+							recommendedItemId = group.bestUsableTheoretical(snapshot);
+						}
+					}
+				}
+				else
+				{
+					inBank = countInMap(item, snapshot.getBankCounts()).count;
+					if (owned <= 0 && !snapshot.isUltimateIronman() && inBank > 0)
+					{
+						recommendedFromBank = true;
+					}
+				}
 			}
 
 			int effectiveOwned = unlimitedSatisfied ? requiredQty : owned;
@@ -146,14 +188,27 @@ public final class ChecklistEvaluator
 				reqSat++;
 			}
 
-			ItemEvaluation eval = new ItemEvaluation(item, status, effectiveOwned, requiredQty, inBank, unlimitedSatisfied);
+			ItemEvaluation eval = new ItemEvaluation(
+				item,
+				status,
+				effectiveOwned,
+				requiredQty,
+				inBank,
+				unlimitedSatisfied,
+				recommendedItemId,
+				recommendedFromBank
+			);
 			itemEvals.add(eval);
 
 			if (snapshot.isLoggedIn() && status != ItemStatus.SATISFIED)
 			{
 				int missingQty = eval.getMissingCount();
 				BankHighlightHint hint = new BankHighlightHint(item.getLabel(), missingQty, item.isOptional());
-				for (int matchId : item.getMatchingItemIds())
+				Iterable<Integer> targetIds = group != null
+					? group.selectBestBankHighlightIds(snapshot, snapshot.getBankCounts(), missingQty, highlightBestOwnedOnly)
+					: item.getMatchingItemIds();
+
+				for (int matchId : targetIds)
 				{
 					BankHighlightHint existing = bankHighlights.get(matchId);
 					// Required highlights always take priority over optional highlights on the same item ID.
@@ -233,6 +288,39 @@ public final class ChecklistEvaluator
 			Collections.unmodifiableList(conditions),
 			Collections.unmodifiableMap(bankHighlights)
 		);
+	}
+
+	private static int bestCarriedId(ChecklistItem item, ItemGroup group, PlayerLoadoutSnapshot snapshot)
+	{
+		ItemSlotScope scope = item.getScope() != null ? item.getScope() : ItemSlotScope.ANY;
+		int best = -1;
+		if (scope == ItemSlotScope.ANY || scope == ItemSlotScope.EQUIPMENT)
+		{
+			best = group.bestAnyInPool(snapshot.getEquipmentCounts());
+		}
+		if (best <= 0 && (scope == ItemSlotScope.ANY || scope == ItemSlotScope.INVENTORY))
+		{
+			best = group.bestAnyInPool(snapshot.getInventoryCounts());
+		}
+		return best;
+	}
+
+	private static int countUsableInBank(ItemGroup group, PlayerLoadoutSnapshot snapshot)
+	{
+		Map<Integer, Integer> bank = snapshot.getBankCounts();
+		if (bank == null || bank.isEmpty())
+		{
+			return 0;
+		}
+		int sum = 0;
+		for (ItemGroup.ItemOption opt : group.getOptions())
+		{
+			if (opt.isUsableBy(snapshot))
+			{
+				sum += bank.getOrDefault(opt.getItemId(), 0);
+			}
+		}
+		return sum;
 	}
 
 	private static CountResult countMatching(ChecklistItem item, PlayerLoadoutSnapshot snapshot)

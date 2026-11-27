@@ -8,6 +8,7 @@ import com.tripchecklist.data.PlayerLoadoutSnapshot;
 import com.tripchecklist.data.TripChecklist;
 import com.tripchecklist.logic.ChecklistEvaluator;
 import com.tripchecklist.logic.ChecklistEvaluator.ChecklistEvaluation;
+import com.tripchecklist.logic.ChecklistEvaluator.ItemEvaluation;
 import com.tripchecklist.logic.ChecklistSerializer;
 import com.tripchecklist.logic.LoadoutCapture;
 import com.tripchecklist.overlay.BankChecklistOverlay;
@@ -18,7 +19,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -116,6 +119,7 @@ public class TripChecklistPlugin extends Plugin
 	private TripChecklistPanel panel;
 
 	private final List<TripChecklist> customChecklists = new ArrayList<>();
+	private final Map<Integer, String> itemNameCache = new ConcurrentHashMap<>();
 
 	@Nullable
 	private volatile String activeChecklistId;
@@ -169,6 +173,7 @@ public class TripChecklistPlugin extends Plugin
 		latestSnapshot = PlayerLoadoutSnapshot.LOGGED_OUT;
 		activeEvaluation = null;
 		customChecklists.clear();
+		itemNameCache.clear();
 	}
 
 	@Subscribe
@@ -208,7 +213,7 @@ public class TripChecklistPlugin extends Plugin
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
-		if (event.getSkill() == Skill.PRAYER)
+		if (event.getSkill() == Skill.PRAYER || latestSnapshot.getSkillLevel(event.getSkill()) != event.getLevel())
 		{
 			refreshSnapshotOnClientThread();
 		}
@@ -243,7 +248,7 @@ public class TripChecklistPlugin extends Plugin
 		{
 			return;
 		}
-		notifyPanel();
+		recomputeActiveEvaluation();
 	}
 
 	public synchronized List<TripChecklist> getAllChecklists()
@@ -402,10 +407,18 @@ public class TripChecklistPlugin extends Plugin
 		});
 	}
 
+	@Nullable
+	public String getCachedItemName(int itemId)
+	{
+		return itemId > 0 ? itemNameCache.get(itemId) : null;
+	}
+
 	private String resolveItemNameOnClientThread(int itemId)
 	{
 		ItemComposition comp = itemManager.getItemComposition(itemId);
-		return comp != null && comp.getName() != null ? comp.getName() : ("Item #" + itemId);
+		String name = comp != null && comp.getName() != null ? comp.getName() : ("Item #" + itemId);
+		itemNameCache.put(itemId, name);
+		return name;
 	}
 
 	private void refreshSnapshotOnClientThread()
@@ -420,10 +433,31 @@ public class TripChecklistPlugin extends Plugin
 		if (active == null)
 		{
 			activeEvaluation = null;
+			notifyPanel();
+			return;
 		}
-		else
+		ChecklistEvaluation evaluated = ChecklistEvaluator.evaluate(active, latestSnapshot, config.highlightBestOwnedOnly());
+		activeEvaluation = evaluated;
+
+		List<Integer> uncachedIds = new ArrayList<>();
+		for (ItemEvaluation itemEval : evaluated.getItems())
 		{
-			activeEvaluation = ChecklistEvaluator.evaluate(active, latestSnapshot);
+			int recId = itemEval.getRecommendedItemId();
+			if (recId > 0 && !itemNameCache.containsKey(recId))
+			{
+				uncachedIds.add(recId);
+			}
+		}
+		if (!uncachedIds.isEmpty())
+		{
+			clientThread.invokeLater(() ->
+			{
+				for (int id : uncachedIds)
+				{
+					resolveItemNameOnClientThread(id);
+				}
+				notifyPanel();
+			});
 		}
 		notifyPanel();
 	}

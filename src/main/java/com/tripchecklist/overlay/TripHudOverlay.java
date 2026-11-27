@@ -101,7 +101,16 @@ public class TripHudOverlay extends OverlayPanel
 			}
 			if (shown < limit)
 			{
-				String left = truncate(itemEval.getItem().getLabel(), 22);
+				String displayName = itemEval.getItem().getLabel();
+				if (itemEval.getRequiredCount() == 1 && itemEval.getItem().resolveGroup() != null)
+				{
+					String resolved = plugin.getCachedItemName(itemEval.getRecommendedItemId());
+					if (resolved != null && !resolved.isEmpty())
+					{
+						displayName = resolved;
+					}
+				}
+				String left = truncate(displayName, 22);
 				int missing = itemEval.getMissingCount();
 				boolean hasInBank = !snapshot.isUltimateIronman() && itemEval.getInBankCount() > 0;
 				String right = "-" + missing + (hasInBank ? " (bank)" : "");

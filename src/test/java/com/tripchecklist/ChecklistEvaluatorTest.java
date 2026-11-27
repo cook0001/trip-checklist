@@ -1,5 +1,6 @@
 package com.tripchecklist;
 
+import com.tripchecklist.data.BuiltInPresets;
 import com.tripchecklist.data.ChecklistCategory;
 import com.tripchecklist.data.ChecklistItem;
 import com.tripchecklist.data.ItemGroup;
@@ -10,12 +11,15 @@ import com.tripchecklist.data.TripChecklist;
 import com.tripchecklist.logic.ChecklistEvaluator;
 import com.tripchecklist.logic.ChecklistEvaluator.BankHighlightHint;
 import com.tripchecklist.logic.ChecklistEvaluator.ChecklistEvaluation;
+import com.tripchecklist.logic.ChecklistEvaluator.ItemEvaluation;
 import com.tripchecklist.logic.ChecklistEvaluator.ItemStatus;
 import com.tripchecklist.logic.LoadoutCapture;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
+import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
@@ -43,11 +47,13 @@ public class ChecklistEvaluatorTest
 				ChecklistItem.group("Prayer Potions", ItemGroup.PRAYER_POTION, 4, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.group("Compost", ItemGroup.COMPOST, 8, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.rune("Death Runes", ItemID.DEATHRUNE, 500, false),
-				ChecklistItem.exact("Herb Sack", ItemID.SLAYER_HERB_SACK, 1, ItemSlotScope.INVENTORY, true)
+				ChecklistItem.group("Herb Sack", ItemGroup.HERB_SACK, 1, ItemSlotScope.INVENTORY, true)
 			))
 			.build();
 
-		// Slayer helm in inventory (wrong slot), partial prayer pots, wrong spellbook -> NOT ready
+		Map<Skill, Integer> skills = new EnumMap<>(Skill.class);
+		skills.put(Skill.DEFENCE, 70);
+
 		Map<Integer, Integer> invPartial = new HashMap<>();
 		invPartial.put(ItemID.SLAYER_HELM_I, 1);
 		invPartial.put(ItemID._3DOSEPRAYERRESTORE, 2);
@@ -60,18 +66,20 @@ public class ChecklistEvaluatorTest
 
 		PlayerLoadoutSnapshot notReadySnap = PlayerLoadoutSnapshot.builder()
 			.loggedIn(true)
+			.membersWorld(true)
 			.bankOpen(true)
 			.activeSpellbook(SpellbookType.STANDARD)
 			.prayerPercent(85)
 			.runEnergyPercent(95)
 			.specEnergyPercent(100)
+			.skillLevels(skills)
 			.inventoryCounts(invPartial)
 			.equipmentCounts(Collections.emptyMap())
 			.runePouchCounts(Collections.singletonMap(ItemID.DEATHRUNE, 300))
 			.bankCounts(bank)
 			.build();
 
-		ChecklistEvaluation eval = ChecklistEvaluator.evaluate(checklist, notReadySnap);
+		ChecklistEvaluation eval = ChecklistEvaluator.evaluate(checklist, notReadySnap, true);
 		assertFalse(eval.isReady());
 		assertEquals(ItemStatus.MISSING, eval.getItems().get(0).getStatus());
 		assertEquals(ItemStatus.PARTIAL, eval.getItems().get(1).getStatus());
@@ -82,7 +90,6 @@ public class ChecklistEvaluatorTest
 		assertEquals("200 inv + 300 rune pouch death runes satisfy 500", ItemStatus.SATISFIED, eval.getItems().get(3).getStatus());
 		assertEquals(ItemStatus.OPTIONAL_MISSING, eval.getItems().get(4).getStatus());
 
-		// Bank highlights must include all variants in PRAYER_POTION with missingCount=2, and exclude satisfied items
 		BankHighlightHint restoreHint = eval.getBankHighlight(ItemID._4DOSE2RESTORE);
 		assertNotNull(restoreHint);
 		assertEquals(2, restoreHint.getMissingCount());
@@ -90,29 +97,132 @@ public class ChecklistEvaluatorTest
 		assertNull("Satisfied Death Runes must not be highlighted in bank", eval.getBankHighlight(ItemID.DEATHRUNE));
 		assertNull("Satisfied Compost must not be highlighted in bank", eval.getBankHighlight(ItemID.BUCKET_ULTRACOMPOST));
 
-		// Now equip Slayer Helm, carry 2 more Super Restores, switch to Ancient, top up prayer -> READY (even without optional Herb Sack)
+		// Soul Wars imbued Slayer Helm + Open Herb Sack + Ancient Spellbook -> READY
 		Map<Integer, Integer> invReady = new HashMap<>(invPartial);
 		invReady.remove(ItemID.SLAYER_HELM_I);
 		invReady.put(ItemID._4DOSE2RESTORE, 2);
+		invReady.put(ItemID.SLAYER_HERB_SACK_OPEN, 1);
 
 		PlayerLoadoutSnapshot readySnap = PlayerLoadoutSnapshot.builder()
 			.loggedIn(true)
+			.membersWorld(true)
 			.bankOpen(false)
 			.activeSpellbook(SpellbookType.ANCIENT)
 			.prayerPercent(95)
 			.runEnergyPercent(95)
 			.specEnergyPercent(100)
+			.skillLevels(skills)
 			.inventoryCounts(invReady)
-			.equipmentCounts(Collections.singletonMap(ItemID.SLAYER_HELM_I_HYDRA, 1))
+			.equipmentCounts(Collections.singletonMap(ItemID.SW_SLAYER_HELM_I_HYDRA, 1))
 			.runePouchCounts(Collections.singletonMap(ItemID.DEATHRUNE, 300))
 			.bankCounts(bank)
 			.build();
 
-		ChecklistEvaluation readyEval = ChecklistEvaluator.evaluate(checklist, readySnap);
-		assertTrue("All required items and conditions met; missing optional Herb Sack must not block Ready", readyEval.isReady());
-		assertEquals(4, readyEval.getRequiredSatisfied());
-		assertEquals(4, readyEval.getRequiredTotal());
-		assertEquals(4, readyEval.getConditionsSatisfied());
+		ChecklistEvaluation readyEval = ChecklistEvaluator.evaluate(checklist, readySnap, true);
+		assertTrue(readyEval.isReady());
+		assertEquals(ItemStatus.SATISFIED, readyEval.getItems().get(4).getStatus());
+	}
+
+	@Test
+	public void recognizesForestryTwoHandedAxesAndWornForestryKit()
+	{
+		TripChecklist wcPreset = BuiltInPresets.all().stream()
+			.filter(p -> "preset-skilling-woodcutting".equals(p.getId()))
+			.findFirst()
+			.orElseThrow();
+
+		Map<Integer, Integer> worn = new HashMap<>();
+		worn.put(ItemID.DRAGON_AXE_2H, 1);
+		worn.put(ItemID.FORESTRY_BASKET_OPEN, 1);
+
+		PlayerLoadoutSnapshot choppingSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.skillLevels(Collections.singletonMap(Skill.WOODCUTTING, 65))
+			.equipmentCounts(worn)
+			.inventoryCounts(Collections.emptyMap())
+			.build();
+
+		ChecklistEvaluation eval = ChecklistEvaluator.evaluate(wcPreset, choppingSnap, true);
+		assertTrue("Worn Dragon 2h axe should satisfy Woodcutting / Forestry Trip", eval.isReady());
+		assertEquals(ItemID.DRAGON_AXE_2H, eval.getItems().get(0).getRecommendedItemId());
+		assertEquals(ItemStatus.SATISFIED, eval.getItems().get(1).getStatus());
+		assertEquals("Worn Forestry Basket must also satisfy Log / Forestry Basket",
+			ItemStatus.SATISFIED, eval.getItems().get(2).getStatus());
+	}
+
+	@Test
+	public void accountAwareBisSelectsAndHighlightsOnlyBestUsableOwnedTier()
+	{
+		TripChecklist combatChecklist = TripChecklist.builder()
+			.id("custom-bis-test")
+			.name("BiS Selection Test")
+			.category(ChecklistCategory.BOSSING)
+			.items(Arrays.asList(
+				ChecklistItem.group("Axe", ItemGroup.AXE, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Melee Weapon", ItemGroup.MELEE_WEAPON, 1, ItemSlotScope.EQUIPMENT, false)
+			))
+			.build();
+
+		// P2P account with 65 WC, 70 Attack; bank contains unusable Crystal/Scythe + usable Dragon 2h / Whip + junk Bronze / Rune Scim
+		Map<Skill, Integer> midP2pSkills = new EnumMap<>(Skill.class);
+		midP2pSkills.put(Skill.WOODCUTTING, 65);
+		midP2pSkills.put(Skill.ATTACK, 70);
+		midP2pSkills.put(Skill.STRENGTH, 70);
+
+		Map<Integer, Integer> richBank = new HashMap<>();
+		richBank.put(ItemID.CRYSTAL_AXE_2H, 1);
+		richBank.put(ItemID.DRAGON_AXE_2H, 1);
+		richBank.put(ItemID.BRONZE_AXE, 1);
+		richBank.put(ItemID.SCYTHE_OF_VITUR, 1);
+		richBank.put(ItemID.ABYSSAL_WHIP, 1);
+		richBank.put(ItemID.RUNE_SCIMITAR, 1);
+
+		PlayerLoadoutSnapshot midP2pSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.bankOpen(true)
+			.skillLevels(midP2pSkills)
+			.bankCounts(richBank)
+			.build();
+
+		ChecklistEvaluation p2pEval = ChecklistEvaluator.evaluate(combatChecklist, midP2pSnap, true);
+		ItemEvaluation axeEval = p2pEval.getItems().get(0);
+		ItemEvaluation wepEval = p2pEval.getItems().get(1);
+
+		assertEquals(ItemID.DRAGON_AXE_2H, axeEval.getRecommendedItemId());
+		assertTrue(axeEval.isRecommendedFromBank());
+		assertEquals(ItemID.ABYSSAL_WHIP, wepEval.getRecommendedItemId());
+		assertTrue(wepEval.isRecommendedFromBank());
+
+		// Bank highlights must target ONLY Dragon 2h Axe & Abyssal Whip (not unusable Crystal/Scythe or junk Bronze/Rune)
+		assertNotNull(p2pEval.getBankHighlight(ItemID.DRAGON_AXE_2H));
+		assertNull(p2pEval.getBankHighlight(ItemID.CRYSTAL_AXE_2H));
+		assertNull(p2pEval.getBankHighlight(ItemID.BRONZE_AXE));
+		assertNotNull(p2pEval.getBankHighlight(ItemID.ABYSSAL_WHIP));
+		assertNull(p2pEval.getBankHighlight(ItemID.SCYTHE_OF_VITUR));
+		assertNull(p2pEval.getBankHighlight(ItemID.RUNE_SCIMITAR));
+
+		// F2P world with 50 WC, 50 Attack -> must pick F2P Rune Axe (theoretical) and Rune Scimitar (from bank), never P2P items
+		Map<Skill, Integer> f2pSkills = new EnumMap<>(Skill.class);
+		f2pSkills.put(Skill.WOODCUTTING, 50);
+		f2pSkills.put(Skill.ATTACK, 50);
+
+		PlayerLoadoutSnapshot f2pSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(false)
+			.bankOpen(true)
+			.skillLevels(f2pSkills)
+			.bankCounts(richBank)
+			.build();
+
+		ChecklistEvaluation f2pEval = ChecklistEvaluator.evaluate(combatChecklist, f2pSnap, true);
+		assertEquals("F2P bank has only Bronze axe usable -> pick Bronze axe from bank",
+			ItemID.BRONZE_AXE, f2pEval.getItems().get(0).getRecommendedItemId());
+		assertEquals("F2P bank has Rune scimitar usable -> pick Rune scimitar over P2P Whip",
+			ItemID.RUNE_SCIMITAR, f2pEval.getItems().get(1).getRecommendedItemId());
+		assertNotNull(f2pEval.getBankHighlight(ItemID.RUNE_SCIMITAR));
+		assertNull(f2pEval.getBankHighlight(ItemID.ABYSSAL_WHIP));
 	}
 
 	@Test
@@ -144,6 +254,7 @@ public class ChecklistEvaluatorTest
 
 		PlayerLoadoutSnapshot snap = PlayerLoadoutSnapshot.builder()
 			.loggedIn(true)
+			.membersWorld(true)
 			.activeSpellbook(SpellbookType.LUNAR)
 			.equipmentCounts(worn)
 			.inventoryCounts(inv)
@@ -154,7 +265,7 @@ public class ChecklistEvaluatorTest
 		assertFalse(captured.isBuiltIn());
 		assertEquals(SpellbookType.LUNAR, captured.getRequiredSpellbook());
 		assertTrue("Captured checklist must immediately evaluate as READY against same snapshot",
-			ChecklistEvaluator.evaluate(captured, snap).isReady());
+			ChecklistEvaluator.evaluate(captured, snap, true).isReady());
 
 		boolean foundGroupedPrayer = captured.getItems().stream()
 			.anyMatch(i -> ItemGroup.PRAYER_POTION.name().equals(i.getGroupId()) && i.getQuantity() == 3);

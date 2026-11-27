@@ -48,7 +48,7 @@ public class BankChecklistOverlay extends WidgetItemOverlay
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem widgetItem)
 	{
-		if (!config.highlightBankItems() || itemId <= 0)
+		if (!config.highlightBankItems() || itemId <= 0 || widgetItem.getQuantity() <= 0)
 		{
 			return;
 		}
