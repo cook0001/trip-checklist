@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a preset, gear ladder, charge/ammo check, or readiness issue in Trip Checklist
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Activity / boss / minigame preset
+        - BiS / account gear ladder resolution
+        - Charge / ammo / slot / rune checks
+        - Bank cache / inventory readiness tracking
+        - Ready button / auto-stop on bank close
+        - Sidebar panel / Overlay
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: RuneLite version and Trip Checklist version
+      placeholder: "e.g. RuneLite 1.11.x, Plugin Hub latest"
+    validations:
+      required: true
+
+  - type: input
+    id: preset
+    attributes:
+      label: Selected preset and gear / inventory setup
+      placeholder: "e.g. Bossing - Vorkath, Slayer - Cannon task"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the false positive/negative check or UI issue and what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: RuneLite logs or screenshot notes
+      description: Paste any relevant lines from `~/.runelite/logs/client.log` or attach a screenshot.
+      render: text

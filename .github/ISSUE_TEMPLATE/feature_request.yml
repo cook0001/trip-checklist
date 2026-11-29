@@ -1,0 +1,20 @@
+name: Feature request
+description: Propose a new activity preset, BiS item, or readiness check for Trip Checklist
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Activity preset or readiness check request
+      description: Describe the boss, minigame, skilling trip, or item check you want supported.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Outline the checklist items, gear slots, or charge/consumable rules to check.
+    validations:
+      required: true
