@@ -23,9 +23,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -156,7 +154,7 @@ public class TripChecklistPlugin extends Plugin
 	}
 
 	@Override
-	protected void startUp()
+	protected void startUp() throws Exception
 	{
 		running = true;
 		serializer = new ChecklistSerializer(gson);
@@ -183,36 +181,15 @@ public class TripChecklistPlugin extends Plugin
 		});
 	}
 
-	private TripChecklistPanel createPanelOnEdt()
+	private TripChecklistPanel createPanelOnEdt() throws Exception
 	{
 		if (SwingUtilities.isEventDispatchThread())
 		{
 			return new TripChecklistPanel(this, config, configManager, itemManager);
 		}
-		CompletableFuture<TripChecklistPanel> future = new CompletableFuture<>();
-		SwingUtilities.invokeLater(() -> {
-			try
-			{
-				future.complete(new TripChecklistPanel(this, config, configManager, itemManager));
-			}
-			catch (Throwable t)
-			{
-				future.completeExceptionally(t);
-			}
-		});
-		try
-		{
-			return future.get();
-		}
-		catch (InterruptedException ex)
-		{
-			Thread.currentThread().interrupt();
-			throw new IllegalStateException("Interrupted creating TripChecklistPanel", ex);
-		}
-		catch (ExecutionException ex)
-		{
-			throw new IllegalStateException("Failed creating TripChecklistPanel", ex.getCause());
-		}
+		final TripChecklistPanel[] holder = new TripChecklistPanel[1];
+		SwingUtilities.invokeAndWait(() -> holder[0] = new TripChecklistPanel(this, config, configManager, itemManager));
+		return holder[0];
 	}
 
 	@Override
