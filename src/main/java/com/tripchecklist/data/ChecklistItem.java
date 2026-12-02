@@ -76,6 +76,17 @@ public class ChecklistItem
 
 	public static ChecklistItem group(String label, ItemGroup group, int quantity, ItemSlotScope scope, boolean optional)
 	{
+		return group(label, group, quantity, scope, optional, false);
+	}
+
+	public static ChecklistItem group(
+		String label,
+		ItemGroup group,
+		int quantity,
+		ItemSlotScope scope,
+		boolean optional,
+		boolean checkRunePouch)
+	{
 		return ChecklistItem.builder()
 			.label(label != null && !label.isEmpty() ? label : group.getDisplayName())
 			.itemId(group.getIconItemId())
@@ -83,6 +94,7 @@ public class ChecklistItem
 			.quantity(Math.max(1, quantity))
 			.scope(scope != null ? scope : ItemSlotScope.ANY)
 			.optional(optional)
+			.checkRunePouch(checkRunePouch)
 			.build();
 	}
 }

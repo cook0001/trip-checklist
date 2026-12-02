@@ -31,6 +31,7 @@ public class TripHudOverlay extends OverlayPanel
 
 	private final TripChecklistPlugin plugin;
 	private final TripChecklistConfig config;
+	private Dimension cachedPreferredSize;
 
 	@Inject
 	public TripHudOverlay(TripChecklistPlugin plugin, TripChecklistConfig config)
@@ -146,7 +147,12 @@ public class TripHudOverlay extends OverlayPanel
 			maxWidth = addRow(fm, maxWidth, "... and " + hiddenMissing + " more", "", MUTED_TEXT, MUTED_TEXT);
 		}
 
-		panelComponent.setPreferredSize(new Dimension(Math.min(maxWidth, 320), 0));
+		int targetWidth = Math.min(maxWidth, 320);
+		if (cachedPreferredSize == null || cachedPreferredSize.width != targetWidth)
+		{
+			cachedPreferredSize = new Dimension(targetWidth, 0);
+		}
+		panelComponent.setPreferredSize(cachedPreferredSize);
 		return super.render(graphics);
 	}
 

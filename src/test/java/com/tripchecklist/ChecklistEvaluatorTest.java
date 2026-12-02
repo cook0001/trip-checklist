@@ -15,6 +15,7 @@ import com.tripchecklist.logic.ChecklistEvaluator.ConditionCheck;
 import com.tripchecklist.logic.ChecklistEvaluator.ItemEvaluation;
 import com.tripchecklist.logic.ChecklistEvaluator.ItemStatus;
 import com.tripchecklist.logic.LoadoutCapture;
+import com.tripchecklist.logic.UnchargedItemDetector;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -617,5 +618,134 @@ public class ChecklistEvaluatorTest
 			TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_IMMEDIATELY, true, true, false, true));
 		assertFalse(TripChecklistPlugin.shouldAutoComplete(
 			TripChecklistConfig.OnReadyBehavior.AUTO_CLOSE_IMMEDIATELY, false, false, true, true));
+	}
+
+	@Test
+	public void coversNotedItemsBlessingsPartialBisOutfitsUnlimitedBadgesAndUpdatedSkillGates()
+	{
+		// 1. Noted inventory helper skips INV only
+		assertTrue(PlayerLoadoutSnapshot.isNotedItem(true, ItemID.SHARK));
+		assertFalse(PlayerLoadoutSnapshot.isNotedItem(true, -1));
+		assertFalse(PlayerLoadoutSnapshot.isNotedItem(false, ItemID.SHARK));
+
+		// 2. Blessings do NOT satisfy Ranged Ammo Slot; expanded self-contained weapons DO
+		TripChecklist ammoCheck = TripChecklist.builder()
+			.id("custom-ammo-check")
+			.name("Ammo Slot Check")
+			.category(ChecklistCategory.BOSSING)
+			.checkRangedAmmo(true)
+			.build();
+
+		PlayerLoadoutSnapshot tbowWithBlessing = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.equippedWeaponId(ItemID.TWISTED_BOW)
+			.equippedAmmoId(ItemID.ZEAH_BLESSING_ELITE)
+			.build();
+		assertFalse("Rada's Blessing must not satisfy Ranged Ammo Slot",
+			ChecklistEvaluator.evaluate(ammoCheck, tbowWithBlessing, true).isReady());
+
+		PlayerLoadoutSnapshot chinsSelfContained = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.equippedWeaponId(ItemID.CHINCHOMPA_BLACK)
+			.equippedAmmoId(-1)
+			.build();
+		assertTrue("Self-contained ranged weapon must pass Ammo Slot check",
+			ChecklistEvaluator.evaluate(ammoCheck, chinsSelfContained, true).isReady());
+
+		// 3. Ornamented unloaded blowpipe warns; inactive crystal pickaxe / empty infernal axe do NOT trigger false warnings
+		TripChecklist miningChecklist = TripChecklist.builder()
+			.id("custom-mining")
+			.name("Mining Check")
+			.category(ChecklistCategory.SKILLING)
+			.items(Collections.singletonList(
+				ChecklistItem.group("Pickaxe", ItemGroup.PICKAXE, 1, ItemSlotScope.ANY, false)
+			))
+			.build();
+
+		PlayerLoadoutSnapshot inactivePickSnap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.skillLevels(Collections.singletonMap(Skill.MINING, 75))
+			.equipmentCounts(Collections.singletonMap(ItemID.CRYSTAL_PICKAXE_INACTIVE, 1))
+			.inventoryCounts(Collections.singletonMap(ItemID.INFERNAL_AXE_EMPTY, 1))
+			.build();
+		assertTrue("Inactive crystal/empty infernal tools still function and should not warn",
+			ChecklistEvaluator.evaluate(miningChecklist, inactivePickSnap, true).isReady());
+
+		assertFalse(UnchargedItemDetector.detectCarriedWarnings(
+			ammoCheck,
+			PlayerLoadoutSnapshot.builder()
+				.loggedIn(true)
+				.equipmentCounts(Collections.singletonMap(ItemID.TOXIC_BLOWPIPE_ORNAMENT, 1))
+				.build()
+		).isEmpty());
+
+		// 4. PARTIAL bank BiS recommendation, ANY tier comparison, duplicate outfit pieces, unlimited -1 badge
+		Map<Skill, Integer> skills = new EnumMap<>(Skill.class);
+		skills.put(Skill.WOODCUTTING, 65);
+		TripChecklist advChecklist = TripChecklist.builder()
+			.id("custom-adv")
+			.name("Advanced Highlight Check")
+			.category(ChecklistCategory.SLAYER)
+			.items(Arrays.asList(
+				ChecklistItem.group("Prayer Potions", ItemGroup.PRAYER_POTION, 4, ItemSlotScope.INVENTORY, false),
+				ChecklistItem.group("Axe", ItemGroup.AXE, 1, ItemSlotScope.ANY, false),
+				ChecklistItem.group("Lumberjack Outfit", ItemGroup.LUMBERJACK_OUTFIT, 4, ItemSlotScope.EQUIPMENT, false),
+				ChecklistItem.group("Compost", ItemGroup.COMPOST, 8, ItemSlotScope.INVENTORY, false)
+			))
+			.build();
+
+		Map<Integer, Integer> inv = new HashMap<>();
+		inv.put(ItemID._3DOSEPRAYERRESTORE, 1);
+		inv.put(ItemID.DRAGON_AXE, 1);
+
+		Map<Integer, Integer> worn = new HashMap<>();
+		worn.put(ItemID.BRONZE_AXE, 1);
+		worn.put(ItemID.FORESTRY_LUMBERJACK_HAT, 1);
+
+		Map<Integer, Integer> bank = new HashMap<>();
+		bank.put(ItemID._4DOSE2RESTORE, 25);
+		bank.put(ItemID.FORESTRY_LUMBERJACK_TOP, 3); // 3 duplicate tops in bank must only count as 1 distinct outfit piece
+		bank.put(ItemID.FORESTRY_LUMBERJACK_LEGS, 1);
+		bank.put(ItemID.FORESTRY_LUMBERJACK_BOOTS, 1);
+		bank.put(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED, 1);
+
+		PlayerLoadoutSnapshot snap = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true)
+			.membersWorld(true)
+			.skillLevels(skills)
+			.inventoryCounts(inv)
+			.equipmentCounts(worn)
+			.bankCounts(bank)
+			.build();
+
+		ChecklistEvaluation eval = ChecklistEvaluator.evaluate(advChecklist, snap, true);
+		assertEquals("PARTIAL item must recommend higher BiS potion from bank",
+			ItemID._4DOSE2RESTORE, eval.getItems().get(0).getRecommendedItemId());
+		assertTrue(eval.getItems().get(0).isRecommendedFromBank());
+		assertEquals("ANY scope must pick carried Dragon Axe over worn Bronze Axe",
+			ItemID.DRAGON_AXE, eval.getItems().get(1).getRecommendedItemId());
+		assertNotNull("Duplicate bank tops must not prevent highlighting legs & boots",
+			eval.getBankHighlight(ItemID.FORESTRY_LUMBERJACK_BOOTS));
+		assertNotNull(eval.getBankHighlight(ItemID.FORESTRY_LUMBERJACK_LEGS));
+		assertEquals("Unlimited variant badge must show -1, not full required qty",
+			1, eval.getBankHighlight(ItemID.BOTTOMLESS_COMPOST_BUCKET_FILLED).getMissingCount());
+
+		// 5. Updated skill gates & Kodai/Mist water rune source
+		PlayerLoadoutSnapshot lowHp = PlayerLoadoutSnapshot.builder()
+			.loggedIn(true).membersWorld(true)
+			.skillLevels(Map.of(Skill.HITPOINTS, 85, Skill.ATTACK, 75, Skill.RANGED, 74, Skill.RUNECRAFT, 25,
+				Skill.DEFENCE, 80, Skill.STRENGTH, 79, Skill.MAGIC, 80, Skill.AGILITY, 45))
+			.build();
+		assertFalse("Rancour requires 90 HP", ItemGroup.MELEE_AMULET.isUsableBy(ItemID.AMULET_OF_RANCOUR, lowHp));
+		assertFalse("Emberlight requires 77 Attack", ItemGroup.MELEE_WEAPON.isUsableBy(ItemID.EMBERLIGHT, lowHp));
+		assertFalse("Scorching bow requires 77 Ranged", ItemGroup.RANGED_WEAPON.isUsableBy(ItemID.SCORCHING_BOW, lowHp));
+		assertTrue("Colossal pouch usable at 25 Runecraft", ItemGroup.ESSENCE_POUCH.isUsableBy(ItemID.RCU_POUCH_COLOSSAL, lowHp));
+		assertFalse("Avernic treads require 80 in all 4 combat stats", ItemGroup.MELEE_BOOTS.isUsableBy(ItemID.AVERNIC_TREADS, lowHp));
+		assertFalse("Recolored crystal helm requires 50 Agility", ItemGroup.RANGED_HEAD.isUsableBy(ItemID.CRYSTAL_HELMET_HEFIN, lowHp));
+		assertTrue("Kodai wand satisfies Burst/Barrage water rune source",
+			ItemGroup.WATER_RUNE_SOURCE.satisfiesFullQuantity(ItemID.KODAI_WAND));
 	}
 }

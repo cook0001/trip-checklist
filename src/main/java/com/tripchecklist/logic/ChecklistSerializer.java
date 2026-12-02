@@ -132,11 +132,16 @@ public final class ChecklistSerializer
 		List<String> cleanReminders = new ArrayList<>();
 		if (raw.getReminders() != null)
 		{
+			java.util.Set<String> seenReminders = new java.util.HashSet<>();
 			for (String r : raw.getReminders())
 			{
 				if (r != null && !r.trim().isEmpty())
 				{
-					cleanReminders.add(r.trim());
+					String clean = r.trim();
+					if (seenReminders.add(clean))
+					{
+						cleanReminders.add(clean);
+					}
 				}
 			}
 		}

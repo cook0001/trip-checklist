@@ -23,7 +23,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -120,8 +122,9 @@ public class TripChecklistPlugin extends Plugin
 	private TripHudOverlay hudOverlay;
 
 	private ChecklistSerializer serializer;
-	private NavigationButton navButton;
-	private TripChecklistPanel panel;
+	private volatile NavigationButton navButton;
+	private volatile TripChecklistPanel panel;
+	private volatile boolean running;
 
 	private final List<TripChecklist> customChecklists = new ArrayList<>();
 	private final Set<String> favoriteIds = new LinkedHashSet<>();
@@ -155,10 +158,11 @@ public class TripChecklistPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		running = true;
 		serializer = new ChecklistSerializer(gson);
 		loadPersistedState();
 
-		panel = new TripChecklistPanel(this, config, configManager, itemManager);
+		panel = createPanelOnEdt();
 		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "/com/tripchecklist/icon.png");
 		navButton = NavigationButton.builder()
 			.tooltip("Trip Checklist")
@@ -171,12 +175,50 @@ public class TripChecklistPlugin extends Plugin
 		overlayManager.add(bankOverlay);
 		overlayManager.add(hudOverlay);
 
-		clientThread.invokeLater(this::refreshSnapshotOnClientThread);
+		clientThread.invokeLater(() -> {
+			if (running)
+			{
+				refreshSnapshotOnClientThread();
+			}
+		});
+	}
+
+	private TripChecklistPanel createPanelOnEdt()
+	{
+		if (SwingUtilities.isEventDispatchThread())
+		{
+			return new TripChecklistPanel(this, config, configManager, itemManager);
+		}
+		CompletableFuture<TripChecklistPanel> future = new CompletableFuture<>();
+		SwingUtilities.invokeLater(() -> {
+			try
+			{
+				future.complete(new TripChecklistPanel(this, config, configManager, itemManager));
+			}
+			catch (Throwable t)
+			{
+				future.completeExceptionally(t);
+			}
+		});
+		try
+		{
+			return future.get();
+		}
+		catch (InterruptedException ex)
+		{
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Interrupted creating TripChecklistPanel", ex);
+		}
+		catch (ExecutionException ex)
+		{
+			throw new IllegalStateException("Failed creating TripChecklistPanel", ex.getCause());
+		}
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		running = false;
 		if (navButton != null)
 		{
 			clientToolbar.removeNavigation(navButton);
@@ -184,16 +226,20 @@ public class TripChecklistPlugin extends Plugin
 		}
 		overlayManager.remove(bankOverlay);
 		overlayManager.remove(hudOverlay);
-		if (panel != null)
+		final TripChecklistPanel panelToDispose = panel;
+		panel = null;
+		if (panelToDispose != null)
 		{
-			panel.dispose();
-			panel = null;
+			SwingUtilities.invokeLater(panelToDispose::dispose);
+		}
+		synchronized (this)
+		{
+			customChecklists.clear();
+			favoriteIds.clear();
+			checkedRemindersByChecklist.clear();
 		}
 		latestSnapshot = PlayerLoadoutSnapshot.LOGGED_OUT;
 		activeEvaluation = null;
-		customChecklists.clear();
-		favoriteIds.clear();
-		checkedRemindersByChecklist.clear();
 		itemNameCache.clear();
 		cachedBankCounts = Collections.emptyMap();
 		loadedBankAccountHash = -1L;
@@ -209,7 +255,12 @@ public class TripChecklistPlugin extends Plugin
 		GameState state = event.getGameState();
 		if (state == GameState.LOGGED_IN)
 		{
-			clientThread.invokeLater(this::refreshSnapshotOnClientThread);
+			clientThread.invokeLater(() -> {
+				if (running)
+				{
+					refreshSnapshotOnClientThread();
+				}
+			});
 		}
 		else if (state == GameState.LOGIN_SCREEN)
 		{
@@ -271,9 +322,16 @@ public class TripChecklistPlugin extends Plugin
 		int runPctNow = Math.min(100, Math.max(0, client.getEnergy() / 100));
 		int specPctNow = Math.min(100, Math.max(0, client.getVarpValue(VarPlayerID.SA_ENERGY) / 10));
 
+		boolean trackRunEnergy = false;
+		TripChecklist active = findChecklistById(activeChecklistId);
+		if (active != null && active.getMinRunEnergy() > 0 && prev.getRunEnergyPercent() != runPctNow)
+		{
+			trackRunEnergy = true;
+		}
+
 		if (!prev.isLoggedIn()
 			|| prev.isBankOpen() != bankOpenNow
-			|| prev.getRunEnergyPercent() != runPctNow
+			|| trackRunEnergy
 			|| prev.getSpecEnergyPercent() != specPctNow)
 		{
 			refreshSnapshotOnClientThread();
@@ -284,6 +342,16 @@ public class TripChecklistPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		if (!TripChecklistConfig.GROUP.equals(event.getGroup()))
+		{
+			return;
+		}
+		String key = event.getKey();
+		if (key != null && (KEY_CUSTOM_CHECKLISTS.equals(key)
+			|| KEY_ACTIVE_CHECKLIST_ID.equals(key)
+			|| KEY_FAVORITES.equals(key)
+			|| "selectedCategoryFilter".equals(key)
+			|| "showMissingOnlyFilter".equals(key)
+			|| key.startsWith(KEY_BANK_CACHE_PREFIX)))
 		{
 			return;
 		}
@@ -542,8 +610,16 @@ public class TripChecklistPlugin extends Plugin
 
 	public void captureCurrentLoadout(String name, ChecklistCategory category, Consumer<TripChecklist> onCaptured)
 	{
+		if (!running)
+		{
+			return;
+		}
 		clientThread.invokeLater(() ->
 		{
+			if (!running)
+			{
+				return;
+			}
 			refreshSnapshotOnClientThread();
 			TripChecklist captured = LoadoutCapture.capture(
 				name,
@@ -552,6 +628,10 @@ public class TripChecklistPlugin extends Plugin
 				config.collapseSmartGroupsOnCapture(),
 				this::resolveItemNameOnClientThread
 			);
+			if (!running)
+			{
+				return;
+			}
 			saveCustomChecklist(captured);
 			if (onCaptured != null)
 			{
@@ -617,8 +697,7 @@ public class TripChecklistPlugin extends Plugin
 		wasBankOpen = snapshot.isBankOpen();
 
 		ItemContainer liveBankContainer = client.getItemContainer(InventoryID.BANK);
-		if (liveBankContainer != null && liveBankContainer.getItems() != null && liveBankContainer.getItems().length > 0
-			&& !snapshot.isUltimateIronman() && accountHash != -1L)
+		if (liveBankContainer != null && !snapshot.isUltimateIronman() && accountHash != -1L)
 		{
 			cachedBankCounts = snapshot.getBankCounts();
 			String encodedNow = encodeBankCounts(cachedBankCounts);
@@ -686,10 +765,14 @@ public class TripChecklistPlugin extends Plugin
 				uncachedIds.add(recId);
 			}
 		}
-		if (!uncachedIds.isEmpty())
+		if (!uncachedIds.isEmpty() && running)
 		{
 			clientThread.invokeLater(() ->
 			{
+				if (!running)
+				{
+					return;
+				}
 				for (int id : uncachedIds)
 				{
 					resolveItemNameOnClientThread(id);

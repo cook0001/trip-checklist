@@ -201,7 +201,7 @@ public final class BuiltInPresets
 				ChecklistItem.group("Magic Boots", ItemGroup.MAGIC_BOOTS, 1, ItemSlotScope.EQUIPMENT, true),
 				ChecklistItem.group("Prayer / Restore Potions", ItemGroup.PRAYER_POTION, 6, ItemSlotScope.INVENTORY, false),
 				ChecklistItem.rune("Death Runes", ItemID.DEATHRUNE, 400, false),
-				ChecklistItem.rune("Water Runes", ItemID.WATERRUNE, 800, false),
+				ChecklistItem.group("Water Runes / Source", ItemGroup.WATER_RUNE_SOURCE, 800, ItemSlotScope.ANY, false, true),
 				ChecklistItem.rune("Chaos Runes (Burst)", ItemID.CHAOSRUNE, 800, true),
 				ChecklistItem.rune("Blood Runes (Barrage)", ItemID.BLOODRUNE, 400, true),
 				ChecklistItem.group("Saturated / Imbued Heart", ItemGroup.MAGIC_BOOST_HEART, 1, ItemSlotScope.INVENTORY, true),

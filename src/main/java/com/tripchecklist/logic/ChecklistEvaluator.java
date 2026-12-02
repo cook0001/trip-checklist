@@ -86,9 +86,44 @@ public final class ChecklistEvaluator
 		int remindersChecked;
 		int remindersTotal;
 		List<ItemEvaluation> items;
+		List<ItemEvaluation> itemsSortedMissingFirst;
 		List<ConditionCheck> conditions;
 		List<ReminderCheck> reminders;
 		Map<Integer, BankHighlightHint> bankHighlightsByItemId;
+
+		public ChecklistEvaluation(
+			TripChecklist checklist,
+			boolean loggedIn,
+			boolean ready,
+			int requiredSatisfied,
+			int requiredTotal,
+			int conditionsSatisfied,
+			int conditionsTotal,
+			int remindersChecked,
+			int remindersTotal,
+			List<ItemEvaluation> items,
+			List<ConditionCheck> conditions,
+			List<ReminderCheck> reminders,
+			Map<Integer, BankHighlightHint> bankHighlightsByItemId)
+		{
+			this.checklist = checklist;
+			this.loggedIn = loggedIn;
+			this.ready = ready;
+			this.requiredSatisfied = requiredSatisfied;
+			this.requiredTotal = requiredTotal;
+			this.conditionsSatisfied = conditionsSatisfied;
+			this.conditionsTotal = conditionsTotal;
+			this.remindersChecked = remindersChecked;
+			this.remindersTotal = remindersTotal;
+			this.items = items;
+			this.conditions = conditions;
+			this.reminders = reminders;
+			this.bankHighlightsByItemId = bankHighlightsByItemId;
+
+			List<ItemEvaluation> sorted = new ArrayList<>(items);
+			sorted.sort(Comparator.comparingInt(ChecklistEvaluator::displayOrderRank));
+			this.itemsSortedMissingFirst = Collections.unmodifiableList(sorted);
+		}
 
 		@Nullable
 		public BankHighlightHint getBankHighlight(int canonicalItemId)
@@ -101,13 +136,6 @@ public final class ChecklistEvaluator
 			return (requiredTotal - requiredSatisfied)
 				+ (conditionsTotal - conditionsSatisfied)
 				+ (remindersTotal - remindersChecked);
-		}
-
-		public List<ItemEvaluation> getItemsSortedMissingFirst()
-		{
-			List<ItemEvaluation> sorted = new ArrayList<>(items);
-			sorted.sort(Comparator.comparingInt(ChecklistEvaluator::displayOrderRank));
-			return sorted;
 		}
 	}
 
@@ -165,24 +193,40 @@ public final class ChecklistEvaluator
 				{
 					inBank = countUsableInBank(group, snapshot);
 					int carriedBest = bestCarriedId(item, group, snapshot);
-					if (carriedBest > 0)
+					boolean multiPieceOutfit = item.getScope() == ItemSlotScope.EQUIPMENT && requiredQty > 1;
+					int bestBank = -1;
+					if (!snapshot.isUltimateIronman())
 					{
-						recommendedItemId = carriedBest;
-					}
-					else
-					{
-						int bestBank = !snapshot.isUltimateIronman()
-							? group.bestUsableInPool(snapshot, snapshot.getBankCounts())
-							: -1;
-						if (bestBank > 0)
+						Map<Integer, Integer> bankPool = snapshot.getBankCounts();
+						if (multiPieceOutfit && !snapshot.getEquipmentCounts().isEmpty() && bankPool != null && !bankPool.isEmpty())
 						{
-							recommendedItemId = bestBank;
-							recommendedFromBank = true;
+							Map<Integer, Integer> unwornBank = new HashMap<>(bankPool);
+							unwornBank.keySet().removeAll(snapshot.getEquipmentCounts().keySet());
+							bestBank = group.bestUsableInPool(snapshot, unwornBank);
 						}
 						else
 						{
-							recommendedItemId = group.bestUsableTheoretical(snapshot);
+							bestBank = group.bestUsableInPool(snapshot, bankPool);
 						}
+					}
+
+					if (!unlimitedSatisfied && owned < requiredQty && bestBank > 0)
+					{
+						recommendedItemId = bestBank;
+						recommendedFromBank = true;
+					}
+					else if (carriedBest > 0)
+					{
+						recommendedItemId = carriedBest;
+					}
+					else if (bestBank > 0)
+					{
+						recommendedItemId = bestBank;
+						recommendedFromBank = true;
+					}
+					else
+					{
+						recommendedItemId = group.bestUsableTheoretical(snapshot);
 					}
 				}
 				else
@@ -234,16 +278,18 @@ public final class ChecklistEvaluator
 			if (snapshot.isLoggedIn() && status != ItemStatus.SATISFIED)
 			{
 				int missingQty = eval.getMissingCount();
-				BankHighlightHint hint = new BankHighlightHint(item.getLabel(), missingQty, item.isOptional());
-				Set<Integer> excludeWorn = (item.getScope() == ItemSlotScope.EQUIPMENT && requiredQty > 1)
+				boolean multiPieceOutfit = item.getScope() == ItemSlotScope.EQUIPMENT && requiredQty > 1;
+				Set<Integer> excludeWorn = multiPieceOutfit
 					? snapshot.getEquipmentCounts().keySet()
 					: null;
 				Iterable<Integer> targetIds = group != null
-					? group.selectBestBankHighlightIds(snapshot, snapshot.getBankCounts(), excludeWorn, missingQty, highlightBestOwnedOnly)
+					? group.selectBestBankHighlightIds(snapshot, snapshot.getBankCounts(), excludeWorn, missingQty, highlightBestOwnedOnly, multiPieceOutfit)
 					: item.getMatchingItemIds();
 
 				for (int matchId : targetIds)
 				{
+					int hintQty = (group != null && group.satisfiesFullQuantity(matchId)) ? 1 : missingQty;
+					BankHighlightHint hint = new BankHighlightHint(item.getLabel(), hintQty, item.isOptional());
 					BankHighlightHint existing = bankHighlights.get(matchId);
 					// Required highlights always take priority over optional highlights on the same item ID.
 					if (existing == null || (existing.isOptional() && !hint.isOptional())
@@ -322,7 +368,8 @@ public final class ChecklistEvaluator
 			}
 			else
 			{
-				boolean sat = snapshot.getEquippedAmmoId() > 0;
+				int ammoId = snapshot.getEquippedAmmoId();
+				boolean sat = ammoId > 0 && !UnchargedItemDetector.isBlessingItem(ammoId);
 				conditions.add(new ConditionCheck(
 					"Ammo Slot",
 					sat ? "Equipped" : "Empty",
@@ -411,16 +458,25 @@ public final class ChecklistEvaluator
 	private static int bestCarriedId(ChecklistItem item, ItemGroup group, PlayerLoadoutSnapshot snapshot)
 	{
 		ItemSlotScope scope = item.getScope() != null ? item.getScope() : ItemSlotScope.ANY;
-		int best = -1;
+		int wornBest = -1;
+		int invBest = -1;
 		if (scope == ItemSlotScope.ANY || scope == ItemSlotScope.EQUIPMENT)
 		{
-			best = group.bestAnyInPool(snapshot.getEquipmentCounts());
+			wornBest = group.bestAnyInPool(snapshot.getEquipmentCounts());
 		}
-		if (best <= 0 && (scope == ItemSlotScope.ANY || scope == ItemSlotScope.INVENTORY))
+		if (scope == ItemSlotScope.ANY || scope == ItemSlotScope.INVENTORY)
 		{
-			best = group.bestAnyInPool(snapshot.getInventoryCounts());
+			invBest = group.bestAnyInPool(snapshot.getInventoryCounts());
 		}
-		return best;
+		if (wornBest <= 0)
+		{
+			return invBest;
+		}
+		if (invBest <= 0)
+		{
+			return wornBest;
+		}
+		return group.optionIndex(invBest) < group.optionIndex(wornBest) ? invBest : wornBest;
 	}
 
 	private static int countUsableInBank(ItemGroup group, PlayerLoadoutSnapshot snapshot)

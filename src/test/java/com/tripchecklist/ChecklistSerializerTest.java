@@ -64,6 +64,19 @@ public class ChecklistSerializerTest
 		assertEquals(Arrays.asList("Set quick-prayers", "Check cannon"), restored.get(0).getReminders());
 	}
 
+	@Test
+	public void deduplicatesRemindersWhilePreservingOrder()
+	{
+		TripChecklist dup = TripChecklist.builder()
+			.id("preset-old")
+			.name("Reminders Dedup")
+			.category(ChecklistCategory.CUSTOM)
+			.reminders(Arrays.asList("Bring spade", "Drink stamina", "Bring spade", "Drink stamina"))
+			.build();
+		TripChecklist clean = serializer.importSingleJson(serializer.exportSingleJson(dup));
+		assertEquals(Arrays.asList("Bring spade", "Drink stamina"), clean.getReminders());
+	}
+
 	@Test(expected = IllegalArgumentException.class)
 	public void rejectsEmptySingleImport()
 	{

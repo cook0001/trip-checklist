@@ -59,6 +59,8 @@ public enum ItemGroup
 		"Antivenom / Antipoison",
 		ItemID.ANTIVENOM_4,
 		options(
+			p2p(ItemID.EXTENDED_ANTIVENOM_4), p2p(ItemID.EXTENDED_ANTIVENOM_3),
+			p2p(ItemID.EXTENDED_ANTIVENOM_2), p2p(ItemID.EXTENDED_ANTIVENOM_1),
 			p2p(ItemID.ANTIVENOM_4), p2p(ItemID.ANTIVENOM_3), p2p(ItemID.ANTIVENOM_2), p2p(ItemID.ANTIVENOM_1),
 			p2p(ItemID.ANTIVENOM4), p2p(ItemID.ANTIVENOM3), p2p(ItemID.ANTIVENOM2), p2p(ItemID.ANTIVENOM1),
 			p2p(ItemID.ANTIDOTE__4), p2p(ItemID.ANTIDOTE__3), p2p(ItemID.ANTIDOTE__2), p2p(ItemID.ANTIDOTE__1),
@@ -90,7 +92,8 @@ public enum ItemGroup
 		"Ranging / Bastion Potion",
 		ItemID._4DOSERANGERSPOTION,
 		options(
-			p2p(ItemID._4DOSEDIVINEBASTION),
+			p2p(ItemID._4DOSEDIVINEBASTION), p2p(ItemID._3DOSEDIVINEBASTION),
+			p2p(ItemID._2DOSEDIVINEBASTION), p2p(ItemID._1DOSEDIVINEBASTION),
 			p2p(ItemID._4DOSEBASTION), p2p(ItemID._3DOSEBASTION), p2p(ItemID._2DOSEBASTION), p2p(ItemID._1DOSEBASTION),
 			p2p(ItemID._4DOSEDIVINERANGE), p2p(ItemID._3DOSEDIVINERANGE), p2p(ItemID._2DOSEDIVINERANGE), p2p(ItemID._1DOSEDIVINERANGE),
 			p2p(ItemID._4DOSERANGERSPOTION), p2p(ItemID._3DOSERANGERSPOTION), p2p(ItemID._2DOSERANGERSPOTION), p2p(ItemID._1DOSERANGERSPOTION)
@@ -102,13 +105,37 @@ public enum ItemGroup
 		options(
 			p2p(ItemID._4DOSEDIVINECOMBAT), p2p(ItemID._3DOSEDIVINECOMBAT), p2p(ItemID._2DOSEDIVINECOMBAT), p2p(ItemID._1DOSEDIVINECOMBAT),
 			p2p(ItemID._4DOSE2COMBAT), p2p(ItemID._3DOSE2COMBAT), p2p(ItemID._2DOSE2COMBAT), p2p(ItemID._1DOSE2COMBAT),
-			p2p(ItemID._4DOSEDIVINEBASTION),
+			p2p(ItemID._4DOSEDIVINEBASTION), p2p(ItemID._3DOSEDIVINEBASTION),
+			p2p(ItemID._2DOSEDIVINEBASTION), p2p(ItemID._1DOSEDIVINEBASTION),
 			p2p(ItemID._4DOSEBASTION), p2p(ItemID._3DOSEBASTION), p2p(ItemID._2DOSEBASTION), p2p(ItemID._1DOSEBASTION),
 			p2p(ItemID._4DOSEDIVINERANGE), p2p(ItemID._3DOSEDIVINERANGE), p2p(ItemID._2DOSEDIVINERANGE), p2p(ItemID._1DOSEDIVINERANGE),
 			p2p(ItemID._4DOSERANGERSPOTION), p2p(ItemID._3DOSERANGERSPOTION), p2p(ItemID._2DOSERANGERSPOTION), p2p(ItemID._1DOSERANGERSPOTION),
-			p2p(ItemID._4DOSEDIVINEBATTLEMAGE),
+			p2p(ItemID._4DOSEDIVINEBATTLEMAGE), p2p(ItemID._3DOSEDIVINEBATTLEMAGE),
+			p2p(ItemID._2DOSEDIVINEBATTLEMAGE), p2p(ItemID._1DOSEDIVINEBATTLEMAGE),
 			p2p(ItemID._4DOSEBATTLEMAGE), p2p(ItemID._3DOSEBATTLEMAGE), p2p(ItemID._2DOSEBATTLEMAGE), p2p(ItemID._1DOSEBATTLEMAGE),
-			p2p(ItemID._4DOSEFORGOTTENBREW), p2p(ItemID._4DOSEANCIENTBREW)
+			p2p(ItemID._4DOSEFORGOTTENBREW), p2p(ItemID._3DOSEFORGOTTENBREW),
+			p2p(ItemID._2DOSEFORGOTTENBREW), p2p(ItemID._1DOSEFORGOTTENBREW),
+			p2p(ItemID._4DOSEANCIENTBREW), p2p(ItemID._3DOSEANCIENTBREW),
+			p2p(ItemID._2DOSEANCIENTBREW), p2p(ItemID._1DOSEANCIENTBREW)
+		)
+	),
+	WATER_RUNE_SOURCE(
+		"Water Runes / Infinite Water Source",
+		ItemID.WATERRUNE,
+		options(
+			p2pUnlimited(ItemID.KODAI_WAND, Skill.MAGIC, 75),
+			p2pUnlimited(ItemID.TOME_OF_WATER, Skill.MAGIC, 50),
+			p2pUnlimited(ItemID.MYSTIC_MUD_STAFF, Skill.MAGIC, 40, Skill.ATTACK, 40),
+			p2pUnlimited(ItemID.MUD_BATTLESTAFF, Skill.MAGIC, 30, Skill.ATTACK, 30),
+			p2pUnlimited(ItemID.MIST_BATTLESTAFF, Skill.MAGIC, 30, Skill.ATTACK, 30),
+			p2pUnlimited(ItemID.STEAM_BATTLESTAFF, Skill.MAGIC, 30, Skill.ATTACK, 30),
+			f2pUnlimited(ItemID.MYSTIC_WATER_STAFF, Skill.MAGIC, 40, Skill.ATTACK, 40),
+			f2pUnlimited(ItemID.WATER_BATTLESTAFF, Skill.MAGIC, 30, Skill.ATTACK, 30),
+			f2pUnlimited(ItemID.STAFF_OF_WATER),
+			p2p(ItemID.MISTRUNE),
+			p2p(ItemID.MUDRUNE),
+			p2p(ItemID.STEAMRUNE),
+			f2p(ItemID.WATERRUNE)
 		)
 	),
 	HARD_FOOD(
@@ -465,8 +492,8 @@ public enum ItemGroup
 		"Essence Pouch (Best Usable)",
 		ItemID.RCU_POUCH_COLOSSAL,
 		options(
-			p2pUnlimited(ItemID.RCU_POUCH_COLOSSAL, Skill.RUNECRAFT, 85),
-			p2pUnlimited(ItemID.RCU_POUCH_COLOSSAL_DEGRADE, Skill.RUNECRAFT, 85),
+			p2pUnlimited(ItemID.RCU_POUCH_COLOSSAL, Skill.RUNECRAFT, 25),
+			p2pUnlimited(ItemID.RCU_POUCH_COLOSSAL_DEGRADE, Skill.RUNECRAFT, 25),
 			p2p(ItemID.RCU_POUCH_GIANT, Skill.RUNECRAFT, 75),
 			p2p(ItemID.RCU_POUCH_GIANT_DEGRADE, Skill.RUNECRAFT, 75),
 			p2p(ItemID.RCU_POUCH_LARGE, Skill.RUNECRAFT, 50),
@@ -799,7 +826,7 @@ public enum ItemGroup
 	SAW_TOOL(
 		"Saw (Normal or Amy's Saw)",
 		ItemID.POH_SAW,
-		options(p2pUpgrade(ItemID.WEARABLE_SAW), p2p(ItemID.POH_SAW))
+		options(p2pUpgrade(ItemID.WEARABLE_SAW), p2pUpgrade(ItemID.WEARABLE_SAW_OFFHAND), p2p(ItemID.POH_SAW))
 	),
 	PLANKS(
 		"Planks (Best Usable Tier)",
@@ -835,7 +862,7 @@ public enum ItemGroup
 	TINDERBOX_OR_TORCH(
 		"Tinderbox / Bruma Torch",
 		ItemID.TINDERBOX,
-		options(p2pUpgrade(ItemID.WINT_TORCH), f2p(ItemID.TINDERBOX))
+		options(p2pUpgrade(ItemID.WINT_TORCH), p2pUpgrade(ItemID.WINT_TORCH_OFFHAND), f2p(ItemID.TINDERBOX))
 	),
 	PYROMANCER_OUTFIT(
 		"Pyromancer Outfit",
@@ -876,8 +903,8 @@ public enum ItemGroup
 		ItemID.DRAGONFIRE_SHIELD,
 		options(
 			p2p(ItemID.DRAGONFIRE_SHIELD, Skill.DEFENCE, 75),
-			p2p(ItemID.DRAGONFIRE_WARD, Skill.DEFENCE, 75),
-			p2p(ItemID.WYVERN_SHIELD, Skill.DEFENCE, 75),
+			p2p(ItemID.DRAGONFIRE_WARD, Skill.RANGED, 70, Skill.DEFENCE, 75),
+			p2p(ItemID.WYVERN_SHIELD, Skill.MAGIC, 70, Skill.DEFENCE, 75),
 			f2p(ItemID.ANTIDRAGONBREATHSHIELD)
 		)
 	),
@@ -903,13 +930,21 @@ public enum ItemGroup
 			p2pUpgrade(ItemID.OSMUMTENS_FANG_ORNAMENT, Skill.ATTACK, 82),
 			p2p(ItemID.OSMUMTENS_FANG, Skill.ATTACK, 82),
 			p2p(ItemID.SOULREAPER_AXE_ORN, Skill.ATTACK, 80, Skill.STRENGTH, 80),
+			p2p(ItemID.BLADE_OF_SAELDOR_INFINITE, Skill.ATTACK, 80),
+			p2p(ItemID.BLADE_OF_SAELDOR_INFINITE_ITHELL, Skill.ATTACK, 80),
+			p2p(ItemID.BLADE_OF_SAELDOR_INFINITE_IORWERTH, Skill.ATTACK, 80),
+			p2p(ItemID.BLADE_OF_SAELDOR_INFINITE_TRAHAEARN, Skill.ATTACK, 80),
+			p2p(ItemID.BLADE_OF_SAELDOR_INFINITE_CADARN, Skill.ATTACK, 80),
+			p2p(ItemID.BLADE_OF_SAELDOR_INFINITE_CRWYS, Skill.ATTACK, 80),
+			p2p(ItemID.BLADE_OF_SAELDOR_INFINITE_MEILYR, Skill.ATTACK, 80),
+			p2p(ItemID.BLADE_OF_SAELDOR_INFINITE_AMLODD, Skill.ATTACK, 80),
 			p2p(ItemID.BLADE_OF_SAELDOR, Skill.ATTACK, 80),
 			p2p(ItemID.INQUISITORS_MACE, Skill.ATTACK, 80),
 			p2pUpgrade(ItemID.GHRAZI_RAPIER_OR, Skill.ATTACK, 80),
 			p2p(ItemID.GHRAZI_RAPIER, Skill.ATTACK, 80),
 			p2p(ItemID.NOXIOUS_HALBERD, Skill.ATTACK, 80, Skill.STRENGTH, 80),
 			p2p(ItemID.DRAGONHUNTER_LANCE, Skill.ATTACK, 70),
-			p2p(ItemID.EMBERLIGHT, Skill.ATTACK, 75),
+			p2p(ItemID.EMBERLIGHT, Skill.ATTACK, 77),
 			p2p(ItemID.ABYSSAL_TENTACLE, Skill.ATTACK, 75),
 			p2p(ItemID.DUAL_MACUAHUITL, Skill.ATTACK, 75, Skill.STRENGTH, 75),
 			p2p(ItemID.ARCLIGHT, Skill.ATTACK, 75),
@@ -946,6 +981,7 @@ public enum ItemGroup
 		options(
 			p2pUpgrade(ItemID.TORVA_HELM_SANGUINE, Skill.DEFENCE, 80),
 			p2p(ItemID.TORVA_HELM, Skill.DEFENCE, 80),
+			p2pUpgrade(ItemID.RADIANT_OATHPLATE_HELM, Skill.DEFENCE, 78),
 			p2p(ItemID.OATHPLATE_HELM, Skill.DEFENCE, 78),
 			p2p(ItemID.NEITIZNOT_FACEGUARD, Skill.DEFENCE, 70),
 			p2p(ItemID.SERPENTINE_HELM_CHARGED, Skill.DEFENCE, 75),
@@ -981,6 +1017,7 @@ public enum ItemGroup
 		options(
 			p2pUpgrade(ItemID.TORVA_CHEST_SANGUINE, Skill.DEFENCE, 80),
 			p2p(ItemID.TORVA_CHEST, Skill.DEFENCE, 80),
+			p2pUpgrade(ItemID.RADIANT_OATHPLATE_CHEST, Skill.DEFENCE, 78),
 			p2p(ItemID.OATHPLATE_CHEST, Skill.DEFENCE, 78),
 			p2p(ItemID.BANDOS_CHESTPLATE, Skill.DEFENCE, 65),
 			p2p(ItemID.INQUISITORS_BODY, Skill.DEFENCE, 30),
@@ -1013,6 +1050,7 @@ public enum ItemGroup
 		options(
 			p2pUpgrade(ItemID.TORVA_LEGS_SANGUINE, Skill.DEFENCE, 80),
 			p2p(ItemID.TORVA_LEGS, Skill.DEFENCE, 80),
+			p2pUpgrade(ItemID.RADIANT_OATHPLATE_LEGS, Skill.DEFENCE, 78),
 			p2p(ItemID.OATHPLATE_LEGS, Skill.DEFENCE, 78),
 			p2p(ItemID.BANDOS_SKIRT, Skill.DEFENCE, 65),
 			p2p(ItemID.INQUISITORS_SKIRT, Skill.DEFENCE, 30),
@@ -1029,6 +1067,7 @@ public enum ItemGroup
 			p2p(ItemID.BARROWS_GUTHAN_LEGS, Skill.DEFENCE, 70), p2p(ItemID.BARROWS_GUTHAN_LEGS_100, Skill.DEFENCE, 70),
 			p2p(ItemID.BARROWS_GUTHAN_LEGS_75, Skill.DEFENCE, 70), p2p(ItemID.BARROWS_GUTHAN_LEGS_50, Skill.DEFENCE, 70), p2p(ItemID.BARROWS_GUTHAN_LEGS_25, Skill.DEFENCE, 70),
 			p2p(ItemID.BASIC_TK_RANK2_LEGS, Skill.DEFENCE, 30),
+			p2p(ItemID.BASIC_TK_RANK2_PLATESKIRT, Skill.DEFENCE, 30),
 			p2p(ItemID.DRAGON_PLATELEGS, Skill.DEFENCE, 60),
 			p2p(ItemID.DRAGON_PLATESKIRT, Skill.DEFENCE, 60),
 			f2p(ItemID.RUNE_PLATELEGS, Skill.DEFENCE, 40),
@@ -1059,12 +1098,12 @@ public enum ItemGroup
 		"Melee Boots (BiS)",
 		ItemID.DRAGON_BOOTS,
 		options(
-			p2pUpgrade(ItemID.AVERNIC_TREADS_MAX, Skill.DEFENCE, 80),
-			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE_RANGED, Skill.DEFENCE, 80),
-			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE_MAGIC, Skill.DEFENCE, 80),
-			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE, Skill.DEFENCE, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_MAX, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE_RANGED, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE_MAGIC, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
 			p2p(ItemID.PRIMORDIAL_BOOTS, Skill.DEFENCE, 75, Skill.STRENGTH, 75),
-			p2p(ItemID.AVERNIC_TREADS, Skill.DEFENCE, 80),
+			p2p(ItemID.AVERNIC_TREADS, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
 			p2p(ItemID.ARANEA_BOOTS, Skill.DEFENCE, 75),
 			p2p(ItemID.ECHO_BOOTS, Skill.DEFENCE, 75),
 			p2p(ItemID.GUARDIAN_BOOTS, Skill.DEFENCE, 75),
@@ -1130,8 +1169,8 @@ public enum ItemGroup
 		"Melee Amulet (BiS)",
 		ItemID.ENCHANTED_ONYX_AMULET,
 		options(
-			p2pUpgrade(ItemID.AMULET_OF_RANCOUR_RECOL, Skill.HITPOINTS, 85),
-			p2p(ItemID.AMULET_OF_RANCOUR, Skill.HITPOINTS, 85),
+			p2pUpgrade(ItemID.AMULET_OF_RANCOUR_RECOL, Skill.HITPOINTS, 90),
+			p2p(ItemID.AMULET_OF_RANCOUR, Skill.HITPOINTS, 90),
 			p2pUpgrade(ItemID.ZENYTE_AMULET_ORNAMENT, Skill.HITPOINTS, 75),
 			p2p(ItemID.ZENYTE_AMULET_ENCHANTED, Skill.HITPOINTS, 75),
 			p2p(ItemID.BLOOD_AMULET),
@@ -1176,9 +1215,11 @@ public enum ItemGroup
 			p2p(ItemID.ZARYTE_XBOW, Skill.RANGED, 80),
 			p2p(ItemID.VENATOR_BOW, Skill.RANGED, 80),
 			p2p(ItemID.VENATOR_BOW_ORNAMENT, Skill.RANGED, 80),
-			p2p(ItemID.SCORCHING_BOW, Skill.RANGED, 74),
+			p2p(ItemID.SCORCHING_BOW, Skill.RANGED, 77),
 			p2p(ItemID.TOXIC_BLOWPIPE_LOADED, Skill.RANGED, 75),
 			p2p(ItemID.TOXIC_BLOWPIPE_LOADED_ORNAMENT, Skill.RANGED, 75),
+			p2p(ItemID.CRYSTAL_BOW_2500, Skill.RANGED, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_BOW, Skill.RANGED, 70, Skill.AGILITY, 50),
 			p2p(ItemID.DRAGONHUNTER_XBOW, Skill.RANGED, 65),
 			p2p(ItemID.DRAGONHUNTER_XBOW_KBD, Skill.RANGED, 65),
 			p2p(ItemID.ECLIPSE_ATLATL, Skill.RANGED, 75),
@@ -1199,10 +1240,10 @@ public enum ItemGroup
 			p2p(ItemID.MASORI_MASK_FORTIFIED, Skill.RANGED, 80, Skill.DEFENCE, 80),
 			p2p(ItemID.MASORI_MASK, Skill.RANGED, 80, Skill.DEFENCE, 30),
 			p2p(ItemID.CRYSTAL_HELMET, Skill.DEFENCE, 70, Skill.AGILITY, 50),
-			p2p(ItemID.CRYSTAL_HELMET_HEFIN, Skill.DEFENCE, 70), p2p(ItemID.CRYSTAL_HELMET_ITHELL, Skill.DEFENCE, 70),
-			p2p(ItemID.CRYSTAL_HELMET_IORWERTH, Skill.DEFENCE, 70), p2p(ItemID.CRYSTAL_HELMET_TRAHAEARN, Skill.DEFENCE, 70),
-			p2p(ItemID.CRYSTAL_HELMET_CADARN, Skill.DEFENCE, 70), p2p(ItemID.CRYSTAL_HELMET_CRWYS, Skill.DEFENCE, 70),
-			p2p(ItemID.CRYSTAL_HELMET_AMLODD, Skill.DEFENCE, 70),
+			p2p(ItemID.CRYSTAL_HELMET_HEFIN, Skill.DEFENCE, 70, Skill.AGILITY, 50), p2p(ItemID.CRYSTAL_HELMET_ITHELL, Skill.DEFENCE, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_HELMET_IORWERTH, Skill.DEFENCE, 70, Skill.AGILITY, 50), p2p(ItemID.CRYSTAL_HELMET_TRAHAEARN, Skill.DEFENCE, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_HELMET_CADARN, Skill.DEFENCE, 70, Skill.AGILITY, 50), p2p(ItemID.CRYSTAL_HELMET_CRWYS, Skill.DEFENCE, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_HELMET_AMLODD, Skill.DEFENCE, 70, Skill.AGILITY, 50),
 			p2p(ItemID.ARMADYL_HELMET, Skill.RANGED, 70, Skill.DEFENCE, 70),
 			p2p(ItemID.ECLIPSE_MOON_HELM, Skill.RANGED, 75, Skill.DEFENCE, 50),
 			p2p(ItemID.ECLIPSE_MOON_HELM_DEGRADED, Skill.RANGED, 75, Skill.DEFENCE, 50),
@@ -1227,10 +1268,10 @@ public enum ItemGroup
 			p2p(ItemID.MASORI_BODY_FORTIFIED, Skill.RANGED, 80, Skill.DEFENCE, 80),
 			p2p(ItemID.MASORI_BODY, Skill.RANGED, 80, Skill.DEFENCE, 30),
 			p2p(ItemID.CRYSTAL_CHESTPLATE, Skill.DEFENCE, 70, Skill.AGILITY, 50),
-			p2p(ItemID.CRYSTAL_CHESTPLATE_HEFIN, Skill.DEFENCE, 70), p2p(ItemID.CRYSTAL_CHESTPLATE_ITHELL, Skill.DEFENCE, 70),
-			p2p(ItemID.CRYSTAL_CHESTPLATE_IORWERTH, Skill.DEFENCE, 70), p2p(ItemID.CRYSTAL_CHESTPLATE_TRAHAEARN, Skill.DEFENCE, 70),
-			p2p(ItemID.CRYSTAL_CHESTPLATE_CADARN, Skill.DEFENCE, 70), p2p(ItemID.CRYSTAL_CHESTPLATE_CRWYS, Skill.DEFENCE, 70),
-			p2p(ItemID.CRYSTAL_CHESTPLATE_AMLODD, Skill.DEFENCE, 70),
+			p2p(ItemID.CRYSTAL_CHESTPLATE_HEFIN, Skill.DEFENCE, 70, Skill.AGILITY, 50), p2p(ItemID.CRYSTAL_CHESTPLATE_ITHELL, Skill.DEFENCE, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_CHESTPLATE_IORWERTH, Skill.DEFENCE, 70, Skill.AGILITY, 50), p2p(ItemID.CRYSTAL_CHESTPLATE_TRAHAEARN, Skill.DEFENCE, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_CHESTPLATE_CADARN, Skill.DEFENCE, 70, Skill.AGILITY, 50), p2p(ItemID.CRYSTAL_CHESTPLATE_CRWYS, Skill.DEFENCE, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_CHESTPLATE_AMLODD, Skill.DEFENCE, 70, Skill.AGILITY, 50),
 			p2p(ItemID.ARMADYL_CHESTPLATE, Skill.RANGED, 70, Skill.DEFENCE, 70),
 			p2p(ItemID.ECLIPSE_MOON_CHESTPLATE, Skill.RANGED, 75, Skill.DEFENCE, 50),
 			p2p(ItemID.ECLIPSE_MOON_CHESTPLATE_DEGRADED, Skill.RANGED, 75, Skill.DEFENCE, 50),
@@ -1258,10 +1299,10 @@ public enum ItemGroup
 			p2p(ItemID.MASORI_CHAPS_FORTIFIED, Skill.RANGED, 80, Skill.DEFENCE, 80),
 			p2p(ItemID.MASORI_CHAPS, Skill.RANGED, 80, Skill.DEFENCE, 30),
 			p2p(ItemID.CRYSTAL_PLATELEGS, Skill.DEFENCE, 70, Skill.AGILITY, 50),
-			p2p(ItemID.CRYSTAL_PLATELEGS_HEFIN, Skill.DEFENCE, 70), p2p(ItemID.CRYSTAL_PLATELEGS_ITHELL, Skill.DEFENCE, 70),
-			p2p(ItemID.CRYSTAL_PLATELEGS_IORWERTH, Skill.DEFENCE, 70), p2p(ItemID.CRYSTAL_PLATELEGS_TRAHAEARN, Skill.DEFENCE, 70),
-			p2p(ItemID.CRYSTAL_PLATELEGS_CADARN, Skill.DEFENCE, 70), p2p(ItemID.CRYSTAL_PLATELEGS_CRWYS, Skill.DEFENCE, 70),
-			p2p(ItemID.CRYSTAL_PLATELEGS_AMLODD, Skill.DEFENCE, 70),
+			p2p(ItemID.CRYSTAL_PLATELEGS_HEFIN, Skill.DEFENCE, 70, Skill.AGILITY, 50), p2p(ItemID.CRYSTAL_PLATELEGS_ITHELL, Skill.DEFENCE, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_PLATELEGS_IORWERTH, Skill.DEFENCE, 70, Skill.AGILITY, 50), p2p(ItemID.CRYSTAL_PLATELEGS_TRAHAEARN, Skill.DEFENCE, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_PLATELEGS_CADARN, Skill.DEFENCE, 70, Skill.AGILITY, 50), p2p(ItemID.CRYSTAL_PLATELEGS_CRWYS, Skill.DEFENCE, 70, Skill.AGILITY, 50),
+			p2p(ItemID.CRYSTAL_PLATELEGS_AMLODD, Skill.DEFENCE, 70, Skill.AGILITY, 50),
 			p2p(ItemID.ARMADYL_SKIRT, Skill.RANGED, 70, Skill.DEFENCE, 70),
 			p2p(ItemID.ECLIPSE_MOON_TASSETS, Skill.RANGED, 75, Skill.DEFENCE, 50),
 			p2p(ItemID.ECLIPSE_MOON_TASSETS_DEGRADED, Skill.RANGED, 75, Skill.DEFENCE, 50),
@@ -1296,12 +1337,12 @@ public enum ItemGroup
 		"Ranged Boots (BiS)",
 		ItemID.PEGASIAN_BOOTS,
 		options(
-			p2pUpgrade(ItemID.AVERNIC_TREADS_MAX, Skill.DEFENCE, 80),
-			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE_RANGED, Skill.DEFENCE, 80),
-			p2pUpgrade(ItemID.AVERNIC_TREADS_RANGED_MAGIC, Skill.DEFENCE, 80),
-			p2pUpgrade(ItemID.AVERNIC_TREADS_RANGED, Skill.DEFENCE, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_MAX, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE_RANGED, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_RANGED_MAGIC, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_RANGED, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
 			p2p(ItemID.PEGASIAN_BOOTS, Skill.RANGED, 75, Skill.DEFENCE, 75),
-			p2p(ItemID.AVERNIC_TREADS, Skill.DEFENCE, 80),
+			p2p(ItemID.AVERNIC_TREADS, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
 			p2p(ItemID.ARANEA_BOOTS, Skill.DEFENCE, 75),
 			p2p(ItemID.BOOTS_RANGER, Skill.RANGED, 40),
 			p2p(ItemID.BLESSED_BOOTS_ARMADYL, Skill.RANGED, 70, Skill.DEFENCE, 40),
@@ -1386,6 +1427,9 @@ public enum ItemGroup
 			p2p(ItemID.NIGHTMARE_STAFF_VOLATILE, Skill.MAGIC, 75),
 			p2p(ItemID.NIGHTMARE_STAFF_ELDRITCH, Skill.MAGIC, 75),
 			p2p(ItemID.NIGHTMARE_STAFF, Skill.MAGIC, 75),
+			p2pUpgrade(ItemID.TOXIC_TOTS_I_CHARGED_ORN, Skill.MAGIC, 78),
+			p2pUpgrade(ItemID.TOXIC_TOTS_CHARGED_ORN, Skill.MAGIC, 78),
+			p2p(ItemID.TOXIC_TOTS_I_CHARGED, Skill.MAGIC, 78),
 			p2p(ItemID.TOXIC_TOTS_CHARGED, Skill.MAGIC, 78),
 			p2p(ItemID.TOTS_CHARGED, Skill.MAGIC, 75),
 			p2p(ItemID.TOTS_I_CHARGED, Skill.MAGIC, 75),
@@ -1475,9 +1519,9 @@ public enum ItemGroup
 		"Magic Off-hand (BiS)",
 		ItemID.ELIDINIS_WARD_FORTIFIED,
 		options(
-			p2p(ItemID.ELIDINIS_WARD_FORTIFIED, Skill.MAGIC, 80, Skill.DEFENCE, 80),
+			p2p(ItemID.ELIDINIS_WARD_FORTIFIED, Skill.MAGIC, 80, Skill.DEFENCE, 80, Skill.PRAYER, 80),
 			p2p(ItemID.ELIDINIS_WARD, Skill.MAGIC, 80),
-			p2p(ItemID.ARCANE, Skill.MAGIC, 75, Skill.DEFENCE, 75),
+			p2p(ItemID.ARCANE, Skill.MAGIC, 75, Skill.DEFENCE, 75, Skill.PRAYER, 70),
 			p2p(ItemID.WYVERN_SHIELD, Skill.MAGIC, 70, Skill.DEFENCE, 75),
 			p2p(ItemID.MAGICTRAINING_BOOKOFMAGIC, Skill.MAGIC, 60),
 			p2p(ItemID.TOME_OF_FIRE, Skill.MAGIC, 50),
@@ -1488,12 +1532,12 @@ public enum ItemGroup
 		"Magic Boots (BiS)",
 		ItemID.ETERNAL_BOOTS,
 		options(
-			p2pUpgrade(ItemID.AVERNIC_TREADS_MAX, Skill.DEFENCE, 80),
-			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE_MAGIC, Skill.DEFENCE, 80),
-			p2pUpgrade(ItemID.AVERNIC_TREADS_RANGED_MAGIC, Skill.DEFENCE, 80),
-			p2pUpgrade(ItemID.AVERNIC_TREADS_MAGIC, Skill.DEFENCE, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_MAX, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_MELEE_MAGIC, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_RANGED_MAGIC, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
+			p2pUpgrade(ItemID.AVERNIC_TREADS_MAGIC, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
 			p2p(ItemID.ETERNAL_BOOTS, Skill.MAGIC, 75, Skill.DEFENCE, 75),
-			p2p(ItemID.AVERNIC_TREADS, Skill.DEFENCE, 80),
+			p2p(ItemID.AVERNIC_TREADS, Skill.DEFENCE, 80, Skill.STRENGTH, 80, Skill.RANGED, 80, Skill.MAGIC, 80),
 			p2p(ItemID.ARANEA_BOOTS, Skill.DEFENCE, 75),
 			p2p(ItemID.MAGICTRAINING_INFINITYBOOTS, Skill.MAGIC, 50, Skill.DEFENCE, 25),
 			p2p(ItemID.BOOTS_OF_BRIMSTONE, Skill.DEFENCE, 70),
@@ -1674,10 +1718,12 @@ public enum ItemGroup
 
 	private static ItemOption p2pUpgrade(int itemId, Skill s1, int l1, Skill s2, int l2)
 	{
-		Map<Skill, Integer> map = new EnumMap<>(Skill.class);
-		map.put(s1, l1);
-		map.put(s2, l2);
-		return new ItemOption(itemId, true, Collections.unmodifiableMap(map), false, true);
+		return new ItemOption(itemId, true, req(s1, l1, s2, l2), false, true);
+	}
+
+	private static ItemOption p2pUpgrade(int itemId, Skill s1, int l1, Skill s2, int l2, Skill s3, int l3, Skill s4, int l4)
+	{
+		return new ItemOption(itemId, true, req(s1, l1, s2, l2, s3, l3, s4, l4), false, true);
 	}
 
 	private static ItemOption p2pUpgradeUnlimited(int itemId)
@@ -1695,6 +1741,21 @@ public enum ItemGroup
 		return new ItemOption(itemId, true, req(skill, level), true, false);
 	}
 
+	private static ItemOption p2pUnlimited(int itemId, Skill s1, int l1, Skill s2, int l2)
+	{
+		return new ItemOption(itemId, true, req(s1, l1, s2, l2), true, false);
+	}
+
+	private static ItemOption f2pUnlimited(int itemId)
+	{
+		return new ItemOption(itemId, false, Collections.emptyMap(), true, false);
+	}
+
+	private static ItemOption f2pUnlimited(int itemId, Skill s1, int l1, Skill s2, int l2)
+	{
+		return new ItemOption(itemId, false, req(s1, l1, s2, l2), true, false);
+	}
+
 	private static ItemOption p2p(int itemId, Skill skill, int level)
 	{
 		return new ItemOption(itemId, true, req(skill, level), false, false);
@@ -1702,10 +1763,17 @@ public enum ItemGroup
 
 	private static ItemOption p2p(int itemId, Skill s1, int l1, Skill s2, int l2)
 	{
-		Map<Skill, Integer> map = new EnumMap<>(Skill.class);
-		map.put(s1, l1);
-		map.put(s2, l2);
-		return new ItemOption(itemId, true, Collections.unmodifiableMap(map), false, false);
+		return new ItemOption(itemId, true, req(s1, l1, s2, l2), false, false);
+	}
+
+	private static ItemOption p2p(int itemId, Skill s1, int l1, Skill s2, int l2, Skill s3, int l3)
+	{
+		return new ItemOption(itemId, true, req(s1, l1, s2, l2, s3, l3), false, false);
+	}
+
+	private static ItemOption p2p(int itemId, Skill s1, int l1, Skill s2, int l2, Skill s3, int l3, Skill s4, int l4)
+	{
+		return new ItemOption(itemId, true, req(s1, l1, s2, l2, s3, l3, s4, l4), false, false);
 	}
 
 	private static ItemOption f2p(int itemId)
@@ -1720,16 +1788,16 @@ public enum ItemGroup
 
 	private static ItemOption f2p(int itemId, Skill s1, int l1, Skill s2, int l2)
 	{
-		Map<Skill, Integer> map = new EnumMap<>(Skill.class);
-		map.put(s1, l1);
-		map.put(s2, l2);
-		return new ItemOption(itemId, false, Collections.unmodifiableMap(map), false, false);
+		return new ItemOption(itemId, false, req(s1, l1, s2, l2), false, false);
 	}
 
-	private static Map<Skill, Integer> req(Skill skill, int level)
+	private static Map<Skill, Integer> req(Object... pairs)
 	{
 		Map<Skill, Integer> map = new EnumMap<>(Skill.class);
-		map.put(skill, level);
+		for (int i = 0; i + 1 < pairs.length; i += 2)
+		{
+			map.put((Skill) pairs[i], (Integer) pairs[i + 1]);
+		}
 		return Collections.unmodifiableMap(map);
 	}
 
@@ -1747,6 +1815,18 @@ public enum ItemGroup
 	{
 		ItemOption opt = optionById.get(itemId);
 		return opt != null && opt.isUsableBy(snapshot);
+	}
+
+	public int optionIndex(int itemId)
+	{
+		for (int i = 0; i < options.size(); i++)
+		{
+			if (options.get(i).getItemId() == itemId)
+			{
+				return i;
+			}
+		}
+		return Integer.MAX_VALUE;
 	}
 
 	/**
@@ -1822,6 +1902,17 @@ public enum ItemGroup
 		int missingQty,
 		boolean bestOwnedOnly)
 	{
+		return selectBestBankHighlightIds(snapshot, bankCounts, excludeIds, missingQty, bestOwnedOnly, false);
+	}
+
+	public List<Integer> selectBestBankHighlightIds(
+		PlayerLoadoutSnapshot snapshot,
+		Map<Integer, Integer> bankCounts,
+		Set<Integer> excludeIds,
+		int missingQty,
+		boolean bestOwnedOnly,
+		boolean countDistinctItems)
+	{
 		List<Integer> selected = new ArrayList<>();
 		if (bestOwnedOnly && bankCounts != null && !bankCounts.isEmpty())
 		{
@@ -1841,7 +1932,7 @@ public enum ItemGroup
 					{
 						return selected;
 					}
-					covered += qtyInBank;
+					covered += countDistinctItems ? 1 : qtyInBank;
 					if (covered >= missingQty)
 					{
 						return selected;

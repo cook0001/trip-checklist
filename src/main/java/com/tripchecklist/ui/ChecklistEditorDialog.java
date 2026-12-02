@@ -18,8 +18,11 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Window;
+import java.text.ParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -275,6 +278,7 @@ public class ChecklistEditorDialog extends JDialog
 		JButton addGroupBtn = flatButton("Add Group", ACCENT_GREEN);
 		addGroupBtn.addActionListener(e ->
 		{
+			commitSpinner(qtySpinner);
 			ItemGroup selected = (ItemGroup) groupCombo.getSelectedItem();
 			if (selected != null)
 			{
@@ -295,16 +299,37 @@ public class ChecklistEditorDialog extends JDialog
 		JPanel searchBar = new JPanel(new BorderLayout(6, 0));
 		searchBar.setOpaque(false);
 		searchBar.setAlignmentX(Component.LEFT_ALIGNMENT);
-		searchField.setToolTipText("Search OSRS item name (e.g. Spade, Law rune, Saradomin brew)");
+		searchField.setToolTipText("Search GE-tradeable item name or enter numeric Item ID");
 		JButton searchBtn = flatButton("Search", ColorScheme.MEDIUM_GRAY_COLOR);
-		Runnable runSearch = () -> plugin.searchItems(searchField.getText(), hits ->
+		Runnable runSearch = () ->
 		{
-			searchModel.clear();
-			for (ItemPrice hit : hits)
+			String query = searchField.getText() != null ? searchField.getText().trim() : "";
+			try
 			{
-				searchModel.addElement(hit);
+				int parsedId = Integer.parseInt(query);
+				if (parsedId > 0)
+				{
+					searchModel.clear();
+					ItemPrice direct = new ItemPrice();
+					direct.setId(parsedId);
+					direct.setName("Item #" + parsedId);
+					searchModel.addElement(direct);
+					searchList.setSelectedIndex(0);
+					return;
+				}
 			}
-		});
+			catch (NumberFormatException ignored)
+			{
+			}
+			plugin.searchItems(query, hits ->
+			{
+				searchModel.clear();
+				for (ItemPrice hit : hits)
+				{
+					searchModel.addElement(hit);
+				}
+			});
+		};
 		searchBtn.addActionListener(e -> runSearch.run());
 		searchField.addActionListener(e -> runSearch.run());
 		searchBar.add(searchField, BorderLayout.CENTER);
@@ -340,10 +365,11 @@ public class ChecklistEditorDialog extends JDialog
 		addExactBtn.setAlignmentX(Component.LEFT_ALIGNMENT);
 		addExactBtn.addActionListener(e ->
 		{
+			commitSpinner(qtySpinner);
 			ItemPrice selected = searchList.getSelectedValue();
 			if (selected == null)
 			{
-				JOptionPane.showMessageDialog(this, "Search and select an OSRS item first.", "No Item Selected", JOptionPane.INFORMATION_MESSAGE);
+				JOptionPane.showMessageDialog(this, "Search a GE item or enter a numeric Item ID first.", "No Item Selected", JOptionPane.INFORMATION_MESSAGE);
 				return;
 			}
 			workingItems.add(ChecklistItem.builder()
@@ -522,7 +548,12 @@ public class ChecklistEditorDialog extends JDialog
 			JOptionPane.showMessageDialog(this, "Checklist name cannot be empty.", "Invalid Name", JOptionPane.WARNING_MESSAGE);
 			return;
 		}
-		List<String> parsedReminders = new ArrayList<>();
+		commitSpinner(prayerSpinner);
+		commitSpinner(runSpinner);
+		commitSpinner(specSpinner);
+		commitSpinner(freeSlotsSpinner);
+
+		Set<String> parsedRemindersSet = new LinkedHashSet<>();
 		String rawReminders = remindersField.getText().trim();
 		if (!rawReminders.isEmpty())
 		{
@@ -531,10 +562,11 @@ public class ChecklistEditorDialog extends JDialog
 				String trimmed = part.trim();
 				if (!trimmed.isEmpty())
 				{
-					parsedReminders.add(trimmed);
+					parsedRemindersSet.add(trimmed);
 				}
 			}
 		}
+		List<String> parsedReminders = new ArrayList<>(parsedRemindersSet);
 
 		TripChecklist saved = TripChecklist.builder()
 			.id(editingSource.getId())
@@ -553,6 +585,17 @@ public class ChecklistEditorDialog extends JDialog
 			.build();
 		onSave.accept(saved);
 		dispose();
+	}
+
+	private static void commitSpinner(JSpinner spinner)
+	{
+		try
+		{
+			spinner.commitEdit();
+		}
+		catch (ParseException ignored)
+		{
+		}
 	}
 
 	private static JPanel labeledSpinner(String label, JSpinner spinner)

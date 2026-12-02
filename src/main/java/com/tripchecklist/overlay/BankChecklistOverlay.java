@@ -13,6 +13,8 @@ import java.awt.Rectangle;
 import java.awt.Stroke;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import net.runelite.api.ItemComposition;
+import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.FontManager;
@@ -48,7 +50,18 @@ public class BankChecklistOverlay extends WidgetItemOverlay
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem widgetItem)
 	{
-		if (!config.highlightBankItems() || itemId <= 0 || widgetItem.getQuantity() <= 0)
+		if (!config.highlightBankItems() || itemId <= 0 || widgetItem.getQuantity() <= 0
+			|| widgetItem.getQuantity() == Integer.MAX_VALUE)
+		{
+			return;
+		}
+		Widget widget = widgetItem.getWidget();
+		if (widget != null && widget.getOpacity() != 0)
+		{
+			return;
+		}
+		ItemComposition comp = itemManager.getItemComposition(itemId);
+		if (comp != null && comp.getPlaceholderTemplateId() != -1)
 		{
 			return;
 		}

@@ -13,6 +13,7 @@ import net.runelite.api.EnumID;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
+import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
@@ -174,9 +175,9 @@ public class PlayerLoadoutSnapshot
 		ItemContainer wornContainer = client.getItemContainer(InventoryID.WORN);
 		ItemContainer bankContainer = client.getItemContainer(InventoryID.BANK);
 
-		Map<Integer, Integer> inv = readContainer(invContainer, itemManager);
-		Map<Integer, Integer> worn = readContainer(wornContainer, itemManager);
-		Map<Integer, Integer> liveBank = readContainer(bankContainer, itemManager);
+		Map<Integer, Integer> inv = readContainer(invContainer, itemManager, true);
+		Map<Integer, Integer> worn = readContainer(wornContainer, itemManager, false);
+		Map<Integer, Integer> liveBank = readContainer(bankContainer, itemManager, false);
 
 		IronmanType accountType = decodeAccountType(client.getVarbitValue(VarbitID.IRONMAN));
 		Map<Integer, Integer> effectiveBank;
@@ -184,7 +185,7 @@ public class PlayerLoadoutSnapshot
 		{
 			effectiveBank = Collections.emptyMap();
 		}
-		else if (!liveBank.isEmpty())
+		else if (bankContainer != null)
 		{
 			effectiveBank = liveBank;
 		}
@@ -289,7 +290,10 @@ public class PlayerLoadoutSnapshot
 		return itemManager != null ? itemManager.canonicalize(item.getId()) : item.getId();
 	}
 
-	private static Map<Integer, Integer> readContainer(@Nullable ItemContainer container, @Nullable ItemManager itemManager)
+	private static Map<Integer, Integer> readContainer(
+		@Nullable ItemContainer container,
+		@Nullable ItemManager itemManager,
+		boolean skipNoted)
 	{
 		if (container == null)
 		{
@@ -307,10 +311,23 @@ public class PlayerLoadoutSnapshot
 			{
 				continue;
 			}
+			if (skipNoted && itemManager != null)
+			{
+				ItemComposition comp = itemManager.getItemComposition(item.getId());
+				if (isNotedItem(skipNoted, comp != null ? comp.getNote() : -1))
+				{
+					continue;
+				}
+			}
 			int canonicalId = itemManager != null ? itemManager.canonicalize(item.getId()) : item.getId();
 			counts.merge(canonicalId, item.getQuantity(), Integer::sum);
 		}
 		return counts;
+	}
+
+	public static boolean isNotedItem(boolean skipNoted, int noteLinkId)
+	{
+		return skipNoted && noteLinkId != -1;
 	}
 
 	private static Map<Integer, Integer> readRunePouchRunes(Client client)

@@ -29,20 +29,12 @@ public final class UnchargedItemDetector
 		always.put(ItemID.NECKLACE_OF_DIGSITE, "Digsite pendant has 0 charges");
 		always.put(ItemID.DRAGONFIRE_SHIELD_UNCHARGED, "Dragonfire shield is uncharged");
 		always.put(ItemID.TOXIC_BLOWPIPE, "Toxic blowpipe is unloaded");
+		always.put(ItemID.TOXIC_BLOWPIPE_ORNAMENT, "Toxic blowpipe is unloaded");
 		always.put(ItemID.SERPENTINE_HELM, "Serpentine helm is uncharged");
 		always.put(ItemID.SERPENTINE_HELM_CYAN, "Tanzanite helm is uncharged");
 		always.put(ItemID.SERPENTINE_HELM_RED, "Magma helm is uncharged");
 		always.put(ItemID.BOW_OF_FAERDHINEN_INACTIVE, "Bow of faerdhinen is inactive");
 		always.put(ItemID.ARCLIGHT_INACTIVE, "Arclight is uncharged");
-		always.put(ItemID.CRYSTAL_AXE_INACTIVE, "Crystal axe is inactive");
-		always.put(ItemID.CRYSTAL_AXE_2H_INACTIVE, "Crystal 2h axe is inactive");
-		always.put(ItemID.CRYSTAL_PICKAXE_INACTIVE, "Crystal pickaxe is inactive");
-		always.put(ItemID.CRYSTAL_HARPOON_INACTIVE, "Crystal harpoon is inactive");
-		always.put(ItemID.INFERNAL_AXE_EMPTY, "Infernal axe is uncharged");
-		always.put(ItemID.INFERNAL_PICKAXE_EMPTY, "Infernal pickaxe is uncharged");
-		always.put(ItemID.INFERNAL_HARPOON_EMPTY, "Infernal harpoon is uncharged");
-		always.put(ItemID.RING_OF_ENDURANCE_UNCHARGED, "Ring of endurance is uncharged");
-		always.put(ItemID.RING_OF_ENDURANCE_NOCHARGES, "Ring of endurance has 0 charges");
 		always.put(ItemID.RING_OF_SHADOWS_UNCHARGED, "Ring of shadows is uncharged");
 		ALWAYS_WARN_ITEMS = Collections.unmodifiableMap(always);
 
@@ -58,6 +50,7 @@ public final class UnchargedItemDetector
 		selfContained.add(ItemID.TOXIC_BLOWPIPE_LOADED);
 		selfContained.add(ItemID.TOXIC_BLOWPIPE_LOADED_ORNAMENT);
 		selfContained.add(ItemID.TOXIC_BLOWPIPE);
+		selfContained.add(ItemID.TOXIC_BLOWPIPE_ORNAMENT);
 		selfContained.add(ItemID.BOW_OF_FAERDHINEN);
 		selfContained.add(ItemID.BOW_OF_FAERDHINEN_INFINITE);
 		selfContained.add(ItemID.BOW_OF_FAERDHINEN_INFINITE_ITHELL);
@@ -68,7 +61,64 @@ public final class UnchargedItemDetector
 		selfContained.add(ItemID.BOW_OF_FAERDHINEN_INFINITE_MEILYR);
 		selfContained.add(ItemID.BOW_OF_FAERDHINEN_INFINITE_AMLODD);
 		selfContained.add(ItemID.CRYSTAL_BOW);
+		selfContained.add(ItemID.CRYSTAL_BOW_2500);
+		selfContained.add(ItemID.VENATOR_BOW);
+		selfContained.add(ItemID.VENATOR_BOW_UNCHARGED);
+		selfContained.add(ItemID.VENATOR_BOW_ORNAMENT);
+		selfContained.add(ItemID.VENATOR_BOW_ORNAMENT_UNCHARGED);
+		selfContained.add(ItemID.WILD_CAVE_BOW_CHARGED);
+		selfContained.add(ItemID.WILD_CAVE_BOW_UNCHARGED);
+		selfContained.add(ItemID.WILD_CAVE_WEBWEAVER_CHARGED);
+		selfContained.add(ItemID.WILD_CAVE_WEBWEAVER_UNCHARGED);
+		selfContained.add(ItemID.TONALZTICS_OF_RALOS_CHARGED);
+		selfContained.add(ItemID.TONALZTICS_OF_RALOS_UNCHARGED);
+		selfContained.add(ItemID.CHINCHOMPA_CAPTURED);
+		selfContained.add(ItemID.CHINCHOMPA_BIG_CAPTURED);
+		selfContained.add(ItemID.CHINCHOMPA_BLACK);
+		selfContained.add(ItemID.BRONZE_DART);
+		selfContained.add(ItemID.IRON_DART);
+		selfContained.add(ItemID.STEEL_DART);
+		selfContained.add(ItemID.MITHRIL_DART);
+		selfContained.add(ItemID.ADAMANT_DART);
+		selfContained.add(ItemID.RUNE_DART);
+		selfContained.add(ItemID.AMETHYST_DART);
+		selfContained.add(ItemID.DRAGON_DART);
+		selfContained.add(ItemID.BRONZE_KNIFE);
+		selfContained.add(ItemID.IRON_KNIFE);
+		selfContained.add(ItemID.STEEL_KNIFE);
+		selfContained.add(ItemID.BLACK_KNIFE);
+		selfContained.add(ItemID.MITHRIL_KNIFE);
+		selfContained.add(ItemID.ADAMANT_KNIFE);
+		selfContained.add(ItemID.RUNE_KNIFE);
+		selfContained.add(ItemID.DRAGON_KNIFE);
+		selfContained.add(ItemID.BRONZE_THROWNAXE);
+		selfContained.add(ItemID.IRON_THROWNAXE);
+		selfContained.add(ItemID.STEEL_THROWNAXE);
+		selfContained.add(ItemID.MITHRIL_THROWNAXE);
+		selfContained.add(ItemID.RUNE_THROWNAXE);
+		selfContained.add(ItemID.DRAGON_THROWNAXE);
+		selfContained.add(ItemID.MORRIGANS_JAVELIN);
 		SELF_CONTAINED_RANGED_WEAPONS = Collections.unmodifiableSet(selfContained);
+	}
+
+	private static final Set<Integer> NON_AMMO_SLOT_ITEMS = Set.of(
+		ItemID.BLESSING_SARADOMIN,
+		ItemID.BLESSING_ZAMORAK,
+		ItemID.BLESSING_GUTHIX,
+		ItemID.BLESSING_ARMADYL,
+		ItemID.BLESSING_BANDOS,
+		ItemID.BLESSING_ZAROS,
+		ItemID.ZEAH_BLESSING_EASY,
+		ItemID.ZEAH_BLESSING_MEDIUM,
+		ItemID.ZEAH_BLESSING_HARD,
+		ItemID.ZEAH_BLESSING_ELITE,
+		ItemID.CRYSTAL_BLESSING,
+		ItemID.GRAPE_BLESSING
+	);
+
+	public static boolean isBlessingItem(int itemId)
+	{
+		return NON_AMMO_SLOT_ITEMS.contains(itemId);
 	}
 
 	private UnchargedItemDetector()

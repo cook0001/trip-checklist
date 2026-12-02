@@ -36,6 +36,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
@@ -367,27 +368,59 @@ public class TripChecklistPanel extends PluginPanel
 		updatingCombo = true;
 		try
 		{
-			checklistCombo.removeAllItems();
-			checklistCombo.addItem(null);
-
 			String activeId = plugin.getActiveChecklistId();
 			TripChecklist toSelect = null;
 
 			List<TripChecklist> all = plugin.getAllChecklists();
+			List<TripChecklist> desired = new ArrayList<>(all.size() + 1);
+			desired.add(null);
 			for (TripChecklist c : all)
 			{
 				boolean matchesCategory = categoryFilter == null
 					|| (categoryFilter == ChecklistCategory.CUSTOM ? !c.isBuiltIn() : c.getCategory() == categoryFilter);
 				if (matchesCategory || (activeId != null && activeId.equals(c.getId())))
 				{
-					checklistCombo.addItem(c);
+					desired.add(c);
 					if (activeId != null && activeId.equals(c.getId()))
 					{
 						toSelect = c;
 					}
 				}
 			}
-			checklistCombo.setSelectedItem(toSelect);
+
+			boolean itemsChanged = desired.size() != checklistCombo.getItemCount();
+			if (!itemsChanged)
+			{
+				for (int i = 0; i < desired.size(); i++)
+				{
+					TripChecklist want = desired.get(i);
+					TripChecklist have = checklistCombo.getItemAt(i);
+					String wantId = want != null ? want.getId() : null;
+					String haveId = have != null ? have.getId() : null;
+					if (!Objects.equals(wantId, haveId)
+						|| (want != null && have != null && !Objects.equals(want.getName(), have.getName())))
+					{
+						itemsChanged = true;
+						break;
+					}
+				}
+			}
+
+			if (itemsChanged)
+			{
+				checklistCombo.removeAllItems();
+				for (TripChecklist c : desired)
+				{
+					checklistCombo.addItem(c);
+				}
+			}
+			TripChecklist currentSelected = (TripChecklist) checklistCombo.getSelectedItem();
+			String curId = currentSelected != null ? currentSelected.getId() : null;
+			String nextId = toSelect != null ? toSelect.getId() : null;
+			if (!Objects.equals(curId, nextId) || itemsChanged)
+			{
+				checklistCombo.setSelectedItem(toSelect);
+			}
 		}
 		finally
 		{
@@ -902,7 +935,10 @@ public class TripChecklistPanel extends PluginPanel
 		if (iconId > 0)
 		{
 			AsyncBufferedImage img = itemManager.getImage(iconId);
-			img.addTo(iconLabel);
+			if (img != null)
+			{
+				img.addTo(iconLabel);
+			}
 		}
 		gbc.gridx = 0;
 		gbc.weightx = 0;
@@ -916,7 +952,8 @@ public class TripChecklistPanel extends PluginPanel
 		labelArea.setFont(labelArea.getFont().deriveFont(Font.BOLD, 11.5f));
 		mid.add(labelArea);
 
-		String recName = item.resolveGroup() != null ? plugin.getCachedItemName(itemEval.getRecommendedItemId()) : null;
+		String resolvedItemName = plugin.getCachedItemName(itemEval.getRecommendedItemId());
+		String recName = item.resolveGroup() != null ? resolvedItemName : null;
 		boolean showBankCount = snap != null && snap.isLoggedIn() && !snap.isUltimateIronman()
 			&& status != ItemStatus.SATISFIED && itemEval.getInBankCount() > 0;
 		JTextArea recArea = null;
@@ -1037,7 +1074,9 @@ public class TripChecklistPanel extends PluginPanel
 
 		if (status != ItemStatus.SATISFIED)
 		{
-			String copyTarget = (recName != null && !recName.isEmpty()) ? recName : item.getLabel();
+			String copyTarget = (resolvedItemName != null && !resolvedItemName.isEmpty())
+				? resolvedItemName
+				: stripParentheticalHint(item.getLabel());
 			Cursor hand = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
 			card.setCursor(hand);
 			labelArea.setCursor(hand);
@@ -1099,8 +1138,25 @@ public class TripChecklistPanel extends PluginPanel
 
 	private void copyTextToClipboard(String text)
 	{
-		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
-		showToast("Copied: " + text);
+		try
+		{
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
+			showToast("Copied: " + text);
+		}
+		catch (IllegalStateException ex)
+		{
+			showToast("Clipboard busy - try again");
+		}
+	}
+
+	private static String stripParentheticalHint(String label)
+	{
+		if (label == null)
+		{
+			return "";
+		}
+		int idx = label.indexOf(" (");
+		return idx > 0 ? label.substring(0, idx).trim() : label;
 	}
 
 	public void showToastMessage(String message)
@@ -1189,8 +1245,15 @@ public class TripChecklistPanel extends PluginPanel
 	private void copyJsonToClipboard(TripChecklist checklist)
 	{
 		String json = plugin.exportChecklistJson(checklist);
-		Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(json), null);
-		showToast("Copied JSON: " + checklist.getName());
+		try
+		{
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(json), null);
+			showToast("Copied JSON: " + checklist.getName());
+		}
+		catch (IllegalStateException ex)
+		{
+			showToast("Clipboard busy - try again");
+		}
 	}
 
 	private void promptImportJson()
